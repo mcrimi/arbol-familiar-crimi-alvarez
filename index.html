@@ -54,13 +54,15 @@
  </div>
 </div></section>
 <section class="tab" id="arbol"><div class="wrap">
- <div class="sec-h"><h2>Árbol Interactivo</h2><div class="rule"></div><p>De Léa y Eloísa (Generación 1) hacia atrás, hasta Andrea Scampini (Generación 13, c. 1650). Tocá a cualquier persona para abrir su ficha.</p></div>
- <div class="toolbar"><input class="search" id="q" type="search" placeholder="Buscar por nombre, lugar o año… (ej.: Altare, 1923, polizón)"></div>
+ <div class="sec-h"><h2>Árbol Interactivo</h2><div class="rule"></div><p>De Léa y Eloísa (Generación 1) hacia atrás, hasta Andrea Scampini (Generación 13, c. 1650). Un árbol de verdad: arrastralo, hacé zoom, abrí y cerrá ramas con <b>+</b> y <b>−</b>, y tocá a cualquier persona para abrir su ficha.</p></div>
+ <div class="toolbar tbar"><div class="seg" role="tablist"><button class="on" data-view="tree">🌳 Vista Árbol</button><button data-view="list">☰ Vista Lista</button></div><div class="sbox"><input class="search" id="q" type="search" autocomplete="off" placeholder="Buscar por nombre, lugar o año… (ej.: Altare, 1923, Gael)"><div class="qres" id="qres" hidden></div></div></div>
  <div class="toolbar" id="bfilters"></div>
  <div class="toolbar" id="sfilters"></div>
  <div class="legend"><span><span class="badge c">Confirmado</span> acta o registro oficial</span><span><span class="badge p">Probable</span> recuerdo familiar o registro que encaja</span><span><span class="badge a">Pista abierta</span> árbol sin fuentes o coincidencia</span></div>
  <div class="focusbar" id="focusbar"><span id="focustxt"></span><button class="btn gold" id="unfocus">Ver todos</button></div>
- <div id="tree"></div>
+ <div id="treewrap"><div class="tctrl" id="tctrl"><button data-tc="in" title="Acercar">＋</button><button data-tc="out" title="Alejar">−</button><button data-tc="fit">⤢ Ajustar</button><button data-tc="elo">◎ Centrar en Eloísa</button><span class="sep"></span><button data-tc="all">⊕ Expandir todo</button><button data-tc="core">⊖ Colapsar a núcleo</button></div>
+ <div class="tv" id="tv"><div class="tc" id="tc"><svg class="tl" id="tl" xmlns="http://www.w3.org/2000/svg"></svg></div><div class="mini" id="mini" title="Minimapa: tocá para moverte"></div><div class="thint">Arrastrá para moverte · rueda o pellizco para zoom · <b>+N</b> muestra padres y antepasados · tocá una persona para ver su ficha</div></div></div>
+ <div id="tree" hidden></div>
 </div></section>
 <section class="tab" id="archivo"><div class="wrap">
  <div class="sec-h"><h2>Archivo Documental</h2><div class="rule"></div><p>Capturas de documentos históricos oficiales encontrados en archivos de Italia y la Argentina. Tocá cualquiera para ampliarla, leer la transcripción y ver qué prueba.</p></div>
@@ -75,7 +77,7 @@
 <footer><div class="wrap cols">
  <div><h3 class="cinzel">Cómo leer este árbol</h3><p><b>Confirmado</b>: visto en un acta civil o registro oficial. <b>Probable</b>: recuerdo familiar, correspondencia o registro público que encaja con otra evidencia. <b>Pista abierta</b>: árbol compilado sin fuentes, coincidencia de apellido o de lugar. Nada fue inventado: cada dato tiene su fuente.</p></div>
  <div><h3 class="cinzel">Fuentes principales</h3><p>Portale Antenati (Archivio di Stato di Savona), Boletín Oficial de la República Argentina (archive.org), Boletín Oficial de la Provincia de Buenos Aires, FamilySearch, CEMLA, historia local de El Triunfo, Cairo Montenotte, Archivio di Stato di Messina y Enna, actas y recuerdos de la familia.</p></div>
- <div><h3 class="cinzel">Privacidad</h3><p>Este sitio no publica números de documento, domicilios actuales ni datos de contacto. De las personas vivas sólo se muestra el año de nacimiento. Investigación: diciembre de 2026.</p></div>
+ <div><h3 class="cinzel">Privacidad</h3><p>Este sitio no publica números de documento de ningún tipo, domicilios actuales ni datos de contacto. Las fechas de nacimiento y casamiento se muestran por pedido de la familia. Investigación: diciembre de 2026.</p></div>
 </div></footer>
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer" aria-hidden="true"><div class="dhead" id="dhead"></div><div class="dbody" id="dbody"></div></aside>
