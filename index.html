@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Árbol Genealógico Crimi – Alvarez</title>
+<meta name="description" content="Árbol genealógico interactivo y mapa de migraciones de la familia Crimi – Alvarez: de Samarate, Altare, Sicilia, León y Caserta al Río de la Plata y Montpellier.">
+<meta property="og:title" content="Árbol Genealógico Crimi – Alvarez">
+<meta property="og:description" content="13 generaciones, 5 países y cuatro siglos de historia familiar.">
+<meta property="og:image" content="assets/docs/mapa-arbol-crimi-alvarez.jpg">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🌳%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Inter:wght@400;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="hero">
+ <div class="wrap">
+  <div class="frame">
+   <div class="kicker">Familia · Historia · Memoria</div>
+   <h1>Árbol Genealógico<br>Crimi – Alvarez</h1>
+   <div class="orn">❦ ✦ ❦</div>
+   <p class="sub">De los vidrieros de Altare, los campesinos de Samarate, los sicilianos de los Nebrodi y un polizón de León… hasta Buenos Aires, Mar del Plata y Montpellier.</p>
+   <div class="stats" id="stats"></div>
+   <div class="flags" title="Italia · España · Uruguay · Argentina · México · Francia">🇮🇹 🇪🇸 🇺🇾 🇦🇷 🇲🇽 🇫🇷</div>
+   <p class="didyou" id="didyou"></p>
+  </div>
+ </div>
+</header>
+<nav class="tabs" aria-label="Secciones"><div class="wrap">
+ <button data-tab="mapa" class="on">🗺️ Mapa de Migraciones</button>
+ <button data-tab="arbol">🌳 Árbol Interactivo</button>
+ <button data-tab="archivo">📜 Archivo Documental</button>
+ <button data-tab="misterios">🔍 Misterios por Resolver</button>
+</div></nav>
+<main>
+<section class="tab on" id="mapa"><div class="wrap">
+ <div class="sec-h"><h2>Mapa de Migraciones</h2><div class="rule"></div><p>Tocá un pin o una ruta para conocer quién viajó, cuándo y su historia. O dejá que el mapa te cuente todo, de 1650 a hoy.</p></div>
+ <div class="mapbar">
+  <button class="btn gold" id="play">▶ Reproducir viaje en el tiempo (1650 → 2026)</button>
+  <button class="btn" id="stop" hidden>■ Detener</button>
+  <button class="btn ghost" data-zoom="1">🌍 Mundo</button>
+  <button class="btn ghost" data-zoom="eu">Europa</button>
+  <button class="btn ghost" data-zoom="sa">Río de la Plata</button>
+  <button class="btn ghost" id="lbl">Nombres</button>
+ </div>
+ <div class="maplayout">
+  <div class="mapbox" id="mapbox"><div class="mapinner" id="mapinner">
+   <img src="assets/basemap-nb.jpg" alt="Mapamundi antiguo en pergamino" width="2400" height="1339">
+   <svg id="mapsvg" viewBox="0 0 5504 3072" preserveAspectRatio="none"></svg>
+  </div><div class="yearbadge" id="year"></div><div class="caption" id="caption"></div></div>
+  <aside class="panel" id="mappanel"></aside>
+ </div>
+</div></section>
+<section class="tab" id="arbol"><div class="wrap">
+ <div class="sec-h"><h2>Árbol Interactivo</h2><div class="rule"></div><p>De Léa y Eloísa (Generación 1) hacia atrás, hasta Andrea Scampini (Generación 13, c. 1650). Tocá a cualquier persona para abrir su ficha.</p></div>
+ <div class="toolbar"><input class="search" id="q" type="search" placeholder="Buscar por nombre, lugar o año… (ej.: Altare, 1923, polizón)"></div>
+ <div class="toolbar" id="bfilters"></div>
+ <div class="toolbar" id="sfilters"></div>
+ <div class="legend"><span><span class="badge c">Confirmado</span> acta o registro oficial</span><span><span class="badge p">Probable</span> recuerdo familiar o registro que encaja</span><span><span class="badge a">Pista abierta</span> árbol sin fuentes o coincidencia</span></div>
+ <div class="focusbar" id="focusbar"><span id="focustxt"></span><button class="btn gold" id="unfocus">Ver todos</button></div>
+ <div id="tree"></div>
+</div></section>
+<section class="tab" id="archivo"><div class="wrap">
+ <div class="sec-h"><h2>Archivo Documental</h2><div class="rule"></div><p>Capturas de documentos históricos oficiales encontrados en archivos de Italia y la Argentina. Tocá cualquiera para ampliarla, leer la transcripción y ver qué prueba.</p></div>
+ <div class="docs" id="docs"></div>
+</div></section>
+<section class="tab" id="misterios"><div class="wrap">
+ <div class="sec-h"><h2>Misterios por Resolver</h2><div class="rule"></div><p>¿Podés ayudar a resolver estos misterios? Cualquier recuerdo, foto, carta o papel viejo puede abrir una generación entera.</p></div>
+ <div class="mgrid" id="mgrid"></div>
+ <div class="callout">¿Sabés algo? ¿Tenés una foto, una libreta, una partida o una carta con remitente italiano o español?<br><b>Contáselo a Mariano o a Sol</b> — cada dato nuevo se suma al árbol.</div>
+</div></section>
+</main>
+<footer><div class="wrap cols">
+ <div><h3 class="cinzel">Cómo leer este árbol</h3><p><b>Confirmado</b>: visto en un acta civil o registro oficial. <b>Probable</b>: recuerdo familiar, correspondencia o registro público que encaja con otra evidencia. <b>Pista abierta</b>: árbol compilado sin fuentes, coincidencia de apellido o de lugar. Nada fue inventado: cada dato tiene su fuente.</p></div>
+ <div><h3 class="cinzel">Fuentes principales</h3><p>Portale Antenati (Archivio di Stato di Savona), Boletín Oficial de la República Argentina (archive.org), Boletín Oficial de la Provincia de Buenos Aires, FamilySearch, CEMLA, historia local de El Triunfo, Cairo Montenotte, Archivio di Stato di Messina y Enna, actas y recuerdos de la familia.</p></div>
+ <div><h3 class="cinzel">Privacidad</h3><p>Este sitio no publica números de documento, domicilios actuales ni datos de contacto. De las personas vivas sólo se muestra el año de nacimiento. Investigación: diciembre de 2026.</p></div>
+</div></footer>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true"><div class="dhead" id="dhead"></div><div class="dbody" id="dbody"></div></aside>
+<div class="lightbox" id="lb"><div class="lbimg" id="lbimg"><img alt=""></div><div class="lbtxt" id="lbtxt"></div><button class="btn gold lbclose" id="lbclose">✕ Cerrar</button></div>
+<script src="data.js" defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>
