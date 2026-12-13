@@ -200,7 +200,7 @@ function drawLinks(lin){const P=LAY.pos, NSs="http://www.w3.org/2000/svg"; let h
   // padres → hijos
   const fams={}; Object.keys(P).forEach(k=>{const ps=parentsAll(k).filter(x=>P[x]); if(ps.length) (fams[ps.slice().sort().join()]=fams[ps.slice().sort().join()]||{ps,kids:[]}).kids.push(k);});
   Object.values(fams).forEach(f=>{const k0=f.kids[0]; const mxp=LAY.famMid(k0); const pyTop=P[f.ps[0]].y; const single=f.ps.length===1; const y0=single?pyTop+NH:pyTop+NH/2; const ky=P[k0].y, barY=ky-40;
-    const xs=f.kids.map(cx).concat([mxp]); const dash=f.kids.some(k=>(byId[k].parAlt||[]).length); const hl=lin&&f.kids.some(k=>lin.has(k))&&f.ps.some(x=>lin.has(x));
+    const xs=f.kids.map(cx).concat([mxp]); const dash=f.kids.some(k=>(byId[k].parAlt||[]).length||byId[k].parQ); const hl=lin&&f.kids.some(k=>lin.has(k))&&f.ps.some(x=>lin.has(x));
     let d='M'+mxp+' '+(single?y0:y0+(f.ps.length>1?0:0))+'V'+barY+'M'+Math.min(...xs)+' '+barY+'H'+Math.max(...xs); f.kids.forEach(k=>{d+='M'+cx(k)+' '+barY+'V'+P[k].y;});
     h+='<path class="lk pc'+(dash?" dash":"")+(hl?" hl":"")+'" d="'+d+'"/>';});
   // hermanos probables (sibOf)
@@ -265,7 +265,7 @@ function openPerson(id){const p=byId[id]; if(!p) return; const br=BRANCHES[p.b];
   const srcs=p.src.map(k=>S[k]).filter(Boolean);
   let h='<dl class="meta">'+meta.map(m=>'<dt>'+m[0]+'</dt><dd>'+esc(m[1])+'</dd>').join("")+'</dl>';
   h+='<h4>Historia</h4><p class="bio">'+esc(p.bio)+'</p>';
-  h+='<h4>Relaciones familiares</h4>'+rel("Padres",p.par.filter(x=>byId[x]))+rel("Padre (uno de estos dos hermanos — misterio abierto)",(p.parAlt||[]))+rel("Pareja",spouses(id))+rel("Hijos",(kids[id]||[]))+rel("Hermanos",siblings(id));
+  h+='<h4>Relaciones familiares</h4>'+rel(p.parQ?"Padres (probables, por confirmar)":"Padres",p.par.filter(x=>byId[x]))+rel("Padre (uno de estos dos hermanos — misterio abierto)",(p.parAlt||[]))+rel("Pareja",spouses(id))+rel("Hijos",(kids[id]||[]))+rel("Hermanos",siblings(id));
   if(!p.par.length&&!(p.parAlt||[]).length) h+='<p style="font-size:.9rem;color:var(--muted)"><i>Padres todavía desconocidos: ¡la próxima generación por descubrir!</i></p>';
   if(p.facts.length) h+='<h4>Datos curiosos</h4><ul class="facts">'+p.facts.map(f=>'<li>'+esc(f)+'</li>').join("")+'</ul>';
   if(places.length) h+='<h4>En el mapa</h4><div class="chips">'+places.map(([k,v])=>'<button class="chip" data-goplace="'+k+'">📍 '+esc(v.n)+'</button>').join("")+'</div>';
