@@ -304,7 +304,7 @@ $("#lbtxt").addEventListener("click",e=>{if(e.target.closest("[data-person]")) c
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(lb.classList.contains("on")) closeDoc(); else closeDrawer();}});
 
 /* ---------- Mysteries ---------- */
-$("#mgrid").innerHTML=MYSTERIES.map(m=>'<div class="myst"><div class="ico">'+m.ico+'</div><h3>'+esc(m.q)+'</h3><p>'+esc(m.d)+'</p><div class="chips">'+m.who.map(chip).join("")+'</div></div>').join("");
+$("#mgrid").innerHTML=MYSTERIES.map(m=>'<div class="myst"><div class="ico">'+m.ico+'</div><h3>'+esc(m.q)+'</h3><p>'+esc(m.d)+'</p>'+(m.sl?'<p class="msl">Fuentes: '+m.sl.map(x=>'<a href="'+x[1]+'" target="_blank" rel="noopener">'+esc(x[0])+'</a>').join(' · ')+'</p>':'')+'<div class="chips">'+m.who.map(chip).join("")+'</div></div>').join("");
 
 /* ---------- Deep link ---------- */
 if(location.hash.startsWith("#p-")){const id=location.hash.slice(3); if(byId[id]){showTab("arbol"); setTimeout(()=>openPerson(id),200);}}
