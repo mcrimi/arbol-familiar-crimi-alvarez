@@ -1,6 +1,6 @@
 # Árbol Genealógico Crimi – Alvarez
 
-Árbol genealógico interactivo y mapa de migraciones de la familia Crimi – Alvarez: 129 personas, 13 generaciones (c. 1650 → 2026) y 6 países (Italia, España, Uruguay, Argentina, México y Francia).
+Árbol genealógico interactivo y mapa de migraciones de la familia Crimi – Alvarez: 133 personas, 13 generaciones (c. 1650 → 2026) y 6 países (Italia, España, Uruguay, Argentina, México y Francia).
 
 **Ver el sitio:** https://mcrimi.github.io/arbol-familiar-crimi-alvarez/
 
