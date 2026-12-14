@@ -11,3 +11,24 @@
 - 🔍 Misterios por resolver para que la familia ayude
 
 HTML, CSS y JavaScript puros, sin paso de compilación. Privacidad: no se publican números de documento, domicilios actuales ni datos de contacto; de las personas vivas sólo figura el año de nacimiento.
+
+## Estado al 14 de diciembre de 2026 (antes de la pausa)
+
+La numeración de generaciones es la del sitio: las niñas, Léa y Eloísa, son la Generación 1, y Mariano es la Generación 2.
+
+### Generación más alta por rama
+- **Scampini** (Samarate → Sauce): Generación 13 (c. 1650), solo en un árbol compilado sin fuentes. Los vínculos de las generaciones 7–9 son posibles, con buena evidencia.
+- **Crimi / Scalisi / Trecarichi** (Floresta → Cesarò → Centuripe): Generación 9, Santo Crimi × Carmela, confirmados por el acta de defunción de su hijo Giacomo (Cesarò, 1834). Es el límite de los registros civiles; para ir más atrás hacen falta los registros parroquiales anteriores a 1820. Giuseppe Scalisi × Maria Trecarichi llegan a la Generación 8. Todo depende del vínculo Antonino–Rosario, que sigue siendo probable.
+- **Guillermo / Álvarez** (Brasil → Uruguay): Generación 8, Federico Guillermo × Leopoldina Araújo y Ramón Santana Álvarez × Victorina Silvera, confirmados.
+- **Techera / Olivera / Medina** (Uruguay): Generación 8, Ramón Olivera × Fermina Duarte y Telésforo Medina × Presentación Laiz, confirmados.
+- **Torterolo / Berruti** (Altare): Generación 8, confirmada.
+- **Vagliviello / Vignapiano**: Generación 5.
+- **González / Morales** y **Santiago**: Generación 4.
+
+### Principales pistas abiertas
+- **Acta de nacimiento de Isidro Guillermo**: no aparece en los libros de Corrales (2.ª Sección) de 1885–1895 ni en las búsquedas de texto completo. Pudo inscribirse tarde o en otro lugar, por ejemplo en Cerro Largo. Falta leer página por página el registro de 1896–1899.
+- **Nombre de «Feliz» (1887)**, hermano de Isidro: todavía se está verificando si es Félix.
+- **Muerte de Gaetano Crimi** (entre abril de 1856 y septiembre de 1857): no se encontró en Cesarò ni en 9 pueblos vecinos.
+- **Crimi antes de Santo × Carmela**: registros parroquiales de Floresta y Cesarò anteriores a 1820. La pista de los «riveli» de Floresta de 1748 (un Santo, hijo de Giuseppe y Rosa) sigue siendo débil.
+- **Padres de Maria Trecarichi y de Giuseppe Scalisi**: sin encontrar.
+- **Rosario Crimi**: su acta de defunción de Mar del Plata podría confirmar el vínculo con Antonino.
