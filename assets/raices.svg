@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 74" fill="#17443d">
+<defs>
+  <path id="leaf" d="M0 0C-5-5-2-10 0-13C2-10 5-6 0 0"/>
+  <g id="twig">
+    <use href="#leaf" y="-4"/>
+    <use href="#leaf" x="1" transform="rotate(48 1 0)"/>
+    <use href="#leaf" x="-1" transform="rotate(-48 -1 0)"/>
+  </g>
+  <g id="half">
+    <path d="M40 58Q37 53 37 42Q36 36 30 34Q23 32 22 25Q25 31 32 32Q39 33 40 39M39 52Q35 42 26 42T11 35Q19 40 24 39Q35 38 39 45M39 38Q39 27 28 17Q39 24 40 30M39 54Q35 45 20 45Q31 46 34 51Q31 55 15 57Q27 57 32 56L21 63Q35 57 40 58"/>
+    <use href="#twig" transform="translate(26 29) rotate(-32) scale(.85)"/>
+    <use href="#twig" transform="translate(19 38) rotate(-61) scale(.88)"/>
+    <use href="#twig" transform="translate(25 44) rotate(-105) scale(.8)"/>
+    <use href="#twig" transform="translate(33 20) rotate(-24) scale(.92)"/>
+    <use href="#leaf" transform="translate(20 29) rotate(-54) scale(.86)"/>
+    <use href="#leaf" transform="translate(33 31) rotate(-20) scale(.72)"/>
+    <use href="#leaf" transform="translate(26 38) rotate(-60) scale(.65)"/>
+    <use href="#leaf" transform="translate(31 51) rotate(-77) scale(.75)"/>
+    <g fill="none" stroke="#17443d" stroke-linecap="round">
+      <path d="M39 57Q35 62 30 63T22 68M38 60Q32 67 32 70M27 64L19 65M35 59Q26 59 23 61L16 60M18 57L10 56M30 63L25 63"/>
+    </g>
+  </g>
+</defs>
+<use href="#half"/><use href="#half" transform="translate(80) scale(-1 1)"/>
+<path d="M40 11Q37 20 38 37L37 58L40 70L43 58L42 37Q43 20 40 11"/><use href="#leaf" x="40" y="14"/>
+</svg>

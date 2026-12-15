@@ -1,88 +1,349 @@
 <!doctype html>
-<html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Árbol Genealógico Crimi – Alvarez</title>
-<meta name="description" content="Árbol genealógico interactivo y mapa de migraciones de la familia Crimi – Alvarez: de Samarate, Altare, Sicilia, León y Caserta al Río de la Plata y Montpellier.">
-<meta property="og:title" content="Árbol Genealógico Crimi – Alvarez">
-<meta property="og:description" content="13 generaciones, 5 países y cuatro siglos de historia familiar.">
-<meta property="og:image" content="assets/docs/mapa-arbol-crimi-alvarez.jpg">
-<meta name="robots" content="noindex, nofollow">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🌳%3C/text%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Inter:wght@400;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="styles.css">
-</head>
-<body>
-<header class="hero">
- <div class="wrap">
-  <div class="frame">
-   <div class="kicker">Familia · Historia · Memoria</div>
-   <h1>Árbol Genealógico<br>Crimi – Alvarez</h1>
-   <div class="orn">❦ ✦ ❦</div>
-   <p class="sub">De los vidrieros de Altare, los campesinos de Samarate, los sicilianos de los Nebrodi y un polizón de León… hasta Buenos Aires, Mar del Plata y Montpellier.</p>
-   <div class="stats" id="stats"></div>
-   <div class="flags" title="Italia · España · Uruguay · Argentina · México · Francia">🇮🇹 🇪🇸 🇺🇾 🇦🇷 🇲🇽 🇫🇷</div>
-   <p class="didyou" id="didyou"></p>
-  </div>
- </div>
-</header>
-<nav class="tabs" aria-label="Secciones"><div class="wrap">
- <button data-tab="mapa" class="on">🗺️ Mapa de Migraciones</button>
- <button data-tab="arbol">🌳 Árbol Interactivo</button>
- <button data-tab="archivo">📜 Archivo Documental</button>
- <button data-tab="misterios">🔍 Misterios por Resolver</button>
-</div></nav>
-<main>
-<section class="tab on" id="mapa"><div class="wrap">
- <div class="sec-h"><h2>Mapa de Migraciones</h2><div class="rule"></div><p>Tocá un pin o una ruta para conocer quién viajó, cuándo y su historia. O dejá que el mapa te cuente todo, de 1650 a hoy.</p></div>
- <div class="mapbar">
-  <button class="btn gold" id="play">▶ Reproducir viaje en el tiempo (1650 → 2026)</button>
-  <button class="btn" id="stop" hidden>■ Detener</button>
-  <button class="btn ghost" data-zoom="1">🌍 Mundo</button>
-  <button class="btn ghost" data-zoom="eu">Europa</button>
-  <button class="btn ghost" data-zoom="sa">Río de la Plata</button>
-  <button class="btn ghost" id="lbl">Nombres</button>
- </div>
- <div class="maplayout">
-  <div class="mapbox" id="mapbox"><div class="mapinner" id="mapinner">
-   <img src="assets/basemap-nb.jpg" alt="Mapamundi antiguo en pergamino" width="2400" height="1339">
-   <svg id="mapsvg" viewBox="0 0 5504 3072" preserveAspectRatio="none"></svg>
-  </div><div class="yearbadge" id="year"></div><div class="caption" id="caption"></div></div>
-  <aside class="panel" id="mappanel"></aside>
- </div>
-</div></section>
-<section class="tab" id="arbol"><div class="wrap">
- <div class="sec-h"><h2>Árbol Interactivo</h2><div class="rule"></div><p>De Léa y Eloísa (Generación 1) hacia atrás, hasta Andrea Scampini (Generación 13, c. 1650). Un árbol de verdad: arrastralo, hacé zoom, abrí y cerrá ramas con <b>+</b> y <b>−</b>, y tocá a cualquier persona para abrir su ficha.</p></div>
- <div class="toolbar tbar"><div class="seg" role="tablist"><button class="on" data-view="tree">🌳 Vista Árbol</button><button data-view="list">☰ Vista Lista</button></div><div class="sbox"><input class="search" id="q" type="search" autocomplete="off" placeholder="Buscar por nombre, lugar o año… (ej.: Altare, 1923, Gael)"><div class="qres" id="qres" hidden></div></div></div>
- <div class="toolbar" id="bfilters"></div>
- <div class="toolbar" id="sfilters"></div>
- <div class="legend"><span><span class="badge c">Confirmado</span> acta o registro oficial</span><span><span class="badge p">Probable</span> recuerdo familiar o registro que encaja</span><span><span class="badge a">Pista abierta</span> árbol sin fuentes o coincidencia</span></div>
- <div class="focusbar" id="focusbar"><span id="focustxt"></span><button class="btn gold" id="unfocus">Ver todos</button></div>
- <div id="treewrap"><div class="tctrl" id="tctrl"><button data-tc="in" title="Acercar">＋</button><button data-tc="out" title="Alejar">−</button><button data-tc="fit">⤢ Ajustar</button><button data-tc="elo">◎ Centrar en Eloísa</button><span class="sep"></span><button data-tc="all">⊕ Expandir todo</button><button data-tc="core">⊖ Colapsar a núcleo</button></div>
- <div class="tv" id="tv"><div class="tc" id="tc"><svg class="tl" id="tl" xmlns="http://www.w3.org/2000/svg"></svg></div><div class="mini" id="mini" title="Minimapa: tocá para moverte"></div><div class="thint">Arrastrá para moverte · rueda o pellizco para zoom · <b>+N</b> muestra padres y antepasados · tocá una persona para ver su ficha</div></div></div>
- <div id="tree" hidden></div>
-</div></section>
-<section class="tab" id="archivo"><div class="wrap">
- <div class="sec-h"><h2>Archivo Documental</h2><div class="rule"></div><p>Capturas de documentos históricos oficiales encontrados en archivos de Italia y la Argentina. Tocá cualquiera para ampliarla, leer la transcripción y ver qué prueba.</p></div>
- <div class="docs" id="docs"></div>
-</div></section>
-<section class="tab" id="misterios"><div class="wrap">
- <div class="sec-h"><h2>Misterios por Resolver</h2><div class="rule"></div><p>¿Podés ayudar a resolver estos misterios? Cualquier recuerdo, foto, carta o papel viejo puede abrir una generación entera.</p></div>
- <div class="mgrid" id="mgrid"></div>
- <div class="callout">¿Sabés algo? ¿Tenés una foto, una libreta, una partida o una carta con remitente italiano o español?<br><b>Contáselo a Mariano o a Sol</b> — cada dato nuevo se suma al árbol.</div>
-</div></section>
-</main>
-<footer><div class="wrap cols">
- <div><h3 class="cinzel">Cómo leer este árbol</h3><p><b>Confirmado</b>: visto en un acta civil o registro oficial. <b>Probable</b>: recuerdo familiar, correspondencia o registro público que encaja con otra evidencia. <b>Pista abierta</b>: árbol compilado sin fuentes, coincidencia de apellido o de lugar. Nada fue inventado: cada dato tiene su fuente.</p></div>
- <div><h3 class="cinzel">Fuentes principales</h3><p>Portale Antenati (Archivio di Stato di Savona), Boletín Oficial de la República Argentina (archive.org), Boletín Oficial de la Provincia de Buenos Aires, FamilySearch, CEMLA, historia local de El Triunfo, Cairo Montenotte, Archivio di Stato di Messina y Enna, actas y recuerdos de la familia.</p></div>
- <div><h3 class="cinzel">Privacidad</h3><p>Este sitio no publica números de documento de ningún tipo, domicilios actuales ni datos de contacto. Las fechas de nacimiento y casamiento se muestran por pedido de la familia. Investigación: diciembre de 2026.</p></div>
-</div></footer>
-<div class="scrim" id="scrim"></div>
-<aside class="drawer" id="drawer" aria-hidden="true"><div class="dhead" id="dhead"></div><div class="dbody" id="dbody"></div></aside>
-<div class="lightbox" id="lb"><div class="lbimg" id="lbimg"><img alt=""></div><div class="lbtxt" id="lbtxt"></div><button class="btn gold lbclose" id="lbclose">✕ Cerrar</button></div>
-<script src="data.js" defer></script>
-<script src="app.js" defer></script>
-</body>
+<html lang="es-AR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Crimi &amp; Alvarez · Árbol genealógico</title>
+    <meta
+      name="description"
+      content="El árbol genealógico, los viajes y los documentos de la familia Crimi – Alvarez. De Italia y España al Río de la Plata, México y Francia."
+    />
+    <meta property="og:title" content="Crimi &amp; Alvarez · Archivo familiar" />
+    <meta
+      property="og:description"
+      content="13 generaciones, 6 países y cuatro siglos de historia familiar."
+    />
+    <meta
+      property="og:image"
+      content="https://mcrimi.github.io/arbol-familiar-crimi-alvarez/assets/travesia.webp"
+    />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" href="assets/raices.svg" />
+    <link rel="preload" href="assets/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="assets/travesia.webp" as="image" />
+    <link rel="stylesheet" href="styles.css?v=atlas1" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Ir al contenido</a>
+    <header class="mast">
+      <div class="wrap">
+        <a class="brand" href="#inicio"
+          ><img src="assets/raices.svg" alt="" width="54" height="50" />Archivo familiar</a
+        >
+        <nav id="tabs" aria-label="Secciones">
+          <a href="#inicio" aria-current="page">Inicio</a>
+          <a href="#arbol">Árbol familiar</a>
+          <a href="#mapa">Migraciones</a>
+          <a href="#archivo">Documentos</a>
+          <a href="#misterios">Misterios</a>
+        </nav>
+        <div class="header-actions">
+          <button id="find" aria-label="Buscar en el archivo" aria-haspopup="dialog">
+            <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#search" /></svg>
+            <span>Buscar</span>
+          </button>
+          <button id="menu" aria-expanded="false" aria-label="Menú" aria-controls="tabs">
+            <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#menu" /></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main id="main" tabindex="-1">
+      <section class="tab on" id="inicio">
+        <div class="hero">
+          <div class="art"></div>
+          <div class="wrap">
+            <div class="intro">
+              <div class="eyebrow">
+                <span class="flourish"></span> Árbol genealógico <span class="flourish"></span>
+              </div>
+              <h1>Crimi <i>&amp;</i> Alvarez</h1>
+              <div class="dates">1650 <span></span> 2026</div>
+              <p>
+                De los pueblos de Italia y España a las orillas del Río de la Plata. Cuatro siglos de historia
+                familiar.
+              </p>
+              <div class="actions">
+                <a class="btn" href="#arbol"
+                  ><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#network" /></svg> Explorar
+                  el árbol</a
+                >
+                <button class="btn ghost" id="journey">
+                  <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#circle-play" /></svg>
+                  Viajar en el tiempo
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="numbers"><div class="wrap stats" id="stats"></div></div>
+        <div class="wrap stories">
+          <div class="story-head">
+            <h2>Historias de familia</h2>
+            <span class="rule"></span>
+            <div class="stepper">
+              <button class="round" id="prev" aria-label="Historias anteriores">
+                <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#arrow-left" /></svg></button
+              ><button class="round" id="next" aria-label="Historias siguientes">
+                <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#arrow-right" /></svg>
+              </button>
+            </div>
+          </div>
+          <div id="stories" aria-label="Historias de familia"></div>
+          <div class="trivia">
+            <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#feather" /></svg>
+            <div>
+              <h3>¿Sabías que…?</h3>
+              <p id="didyou" aria-live="polite"></p>
+            </div>
+            <button class="round" id="more" aria-label="Otro dato familiar">
+              <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#arrow-right" /></svg>
+            </button>
+          </div>
+        </div>
+      </section>
+      <section class="tab" id="mapa">
+        <div class="wrap">
+          <div class="sec-h">
+            <h2>Mapa de migraciones</h2>
+            <p>Elegí un lugar o una ruta para descubrir quiénes viajaron y qué los llevó hasta allí.</p>
+          </div>
+          <div class="mapbar">
+            <button class="btn" id="play">
+              <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#circle-play" /></svg> Viajar en
+              el tiempo
+            </button>
+            <div class="seg">
+              <button data-zoom="1" class="on">Atlántico</button><button data-zoom="eu">Europa</button
+              ><button data-zoom="sa">Río de la Plata</button><button data-zoom="world">Mundo</button>
+            </div>
+            <button class="btn ghost" id="lbl" aria-pressed="true">
+              <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#tags" /></svg> Nombres
+            </button>
+          </div>
+          <div class="maplayout">
+            <div class="atlas">
+              <div class="mapbox" id="mapbox">
+                <div class="mapinner lbl" id="mapinner">
+                  <img
+                    src="assets/atlas.svg"
+                    loading="lazy"
+                    draggable="false"
+                    alt="Mapa del mundo"
+                    width="2880"
+                    height="1440"
+                  />
+                  <svg id="mapsvg" viewBox="0 0 2880 1440"></svg>
+                </div>
+              </div>
+              <div class="maptools">
+                <button aria-label="Acercar" id="plus">
+                  <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#plus" /></svg></button
+                ><button aria-label="Alejar" id="minus">
+                  <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#minus" /></svg>
+                </button>
+              </div>
+              <div class="tour" hidden>
+                <div>
+                  <b id="year"></b>
+                  <p id="caption"></p>
+                </div>
+                <div class="transport">
+                  <button aria-label="Anterior" id="back">
+                    <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#chevron-left" /></svg>
+                  </button>
+                  <button aria-label="Pausar" id="pause">
+                    <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#pause" /></svg>
+                  </button>
+                  <button aria-label="Siguiente" id="forward">
+                    <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#chevron-right" /></svg>
+                  </button>
+                  <input type="range" min="0" value="0" aria-label="Momento del viaje" id="moment" />
+                  <button aria-label="Terminar viaje" id="stop">
+                    <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#x" /></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <aside class="panel" id="mappanel"></aside>
+          </div>
+        </div>
+      </section>
+      <section class="tab" id="arbol">
+        <div class="wrap">
+          <div class="sec-h">
+            <h2>Árbol familiar</h2>
+            <p>
+              Desde Léa y Eloísa hasta Andrea Scampini, hacia 1650. Elegí a alguien para leer su historia o
+              usá el signo + para descubrir a sus antepasados.
+            </p>
+          </div>
+          <div class="toolbar tbar">
+            <div class="seg">
+              <button class="on" data-view="tree">
+                <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#network" /></svg>
+                Árbol</button
+              ><button data-view="list">
+                <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#list" /></svg> Lista
+              </button>
+            </div>
+            <div class="sbox">
+              <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#search" /></svg
+              ><input
+                class="search"
+                id="q"
+                type="search"
+                autocomplete="off"
+                aria-label="Buscar por nombre, lugar o año"
+                placeholder="Nombre, lugar o año"
+              />
+              <div class="qres" id="qres" hidden></div>
+            </div>
+            <button class="btn ghost" id="filter" aria-expanded="false" aria-controls="filters">
+              <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#sliders-horizontal" /></svg>
+              Filtros <span></span>
+            </button>
+          </div>
+          <div id="filters" hidden>
+            <div class="toolbar" id="bfilters"></div>
+            <div class="toolbar" id="sfilters"></div>
+            <div class="legend">
+              <span><span class="badge c">Confirmado</span> Acta o registro oficial</span
+              ><span><span class="badge p">Probable</span> Recuerdo o indicio</span
+              ><span><span class="badge a">Pista abierta</span> Hipótesis sin verificar</span>
+            </div>
+          </div>
+          <div class="focusbar" id="focusbar">
+            <span id="focustxt"></span><button class="btn gold" id="unfocus">Ver todos</button>
+          </div>
+          <div id="treewrap">
+            <div class="tctrl" id="tctrl">
+              <button data-tc="in" aria-label="Acercar">
+                <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#plus" /></svg></button
+              ><button data-tc="out" aria-label="Alejar">
+                <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#minus" /></svg>
+              </button>
+              <button data-tc="fit">
+                <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#maximize" /></svg>
+                Ajustar</button
+              ><button data-tc="elo">
+                <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#locate" /></svg> Centrar en
+                Eloísa
+              </button>
+              <button data-tc="all">
+                <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#expand" /></svg> Expandir
+                todo</button
+              ><button data-tc="core">
+                <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#shrink" /></svg> Núcleo
+                familiar
+              </button>
+            </div>
+            <div class="tv" id="tv">
+              <div class="tc" id="tc"><svg class="tl" id="tl" xmlns="http://www.w3.org/2000/svg"></svg></div>
+              <div class="mini" id="mini" title="Tocá para moverte"></div>
+              <div class="thint">
+                <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#move" /></svg> Arrastrá para
+                moverte. Usá la rueda o dos dedos para acercarte.
+              </div>
+            </div>
+          </div>
+          <div id="tree" hidden></div>
+        </div>
+      </section>
+      <section class="tab" id="archivo">
+        <div class="wrap">
+          <div class="sec-h">
+            <h2>Archivo documental</h2>
+            <p>
+              Actas italianas y avisos del Boletín Oficial argentino. Abrí un documento para ampliar el
+              original y leer qué nos cuenta sobre la familia.
+            </p>
+          </div>
+          <div class="docs" id="docs"></div>
+        </div>
+      </section>
+      <section class="tab" id="misterios">
+        <div class="wrap">
+          <div class="sec-h">
+            <h2>Misterios por resolver</h2>
+            <p>
+              Las preguntas que siguen abiertas en la familia. Una carta, una foto o un recuerdo pueden darnos
+              la próxima pista.
+            </p>
+          </div>
+          <div class="mgrid" id="mgrid"></div>
+          <div class="callout">¿Tenés una pista? Contásela a Mariano o a Sol para sumarla al árbol.</div>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap cols">
+        <div>
+          <h3 class="cinzel">Cómo leer este árbol</h3>
+          <p>
+            <b>Confirmado</b>: visto en un acta civil o registro oficial. <b>Probable</b>: recuerdo familiar,
+            correspondencia o registro público que encaja con otra evidencia. <b>Pista abierta</b>: árbol
+            compilado sin fuentes, coincidencia de apellido o de lugar. Cada ficha indica qué sabemos y qué
+            falta verificar.
+          </p>
+        </div>
+        <div>
+          <h3 class="cinzel">Fuentes principales</h3>
+          <p>
+            Portale Antenati (Archivio di Stato di Savona), Boletín Oficial de la República Argentina
+            (archive.org), Boletín Oficial de la Provincia de Buenos Aires, FamilySearch, CEMLA, historia
+            local de El Triunfo, Cairo Montenotte, Archivio di Stato di Messina y Enna, actas y recuerdos de
+            la familia.
+          </p>
+        </div>
+        <div>
+          <h3 class="cinzel">Privacidad</h3>
+          <p>
+            Este sitio no publica números de documento de ningún tipo, domicilios actuales ni datos de
+            contacto. Las fechas de nacimiento y casamiento se muestran por pedido de la familia.
+            Investigación de diciembre de 2026. Las ilustraciones de portada se crearon con IA para acompañar
+            los relatos familiares.
+          </p>
+        </div>
+      </div>
+    </footer>
+    <dialog class="finder" id="finder" aria-label="Buscar en el archivo">
+      <div class="findbar">
+        <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#search" /></svg
+        ><input
+          id="lookup"
+          type="search"
+          autocomplete="off"
+          placeholder="Buscá personas, lugares o documentos"
+          aria-label="Buscar en el archivo"
+        /><button class="round" aria-label="Cerrar" id="cancel">
+          <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#x" /></svg>
+        </button>
+      </div>
+      <div id="results"></div>
+    </dialog>
+    <div class="scrim" id="scrim"></div>
+    <aside
+      class="drawer"
+      id="drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="personName"
+      aria-hidden="true"
+      inert
+    >
+      <div class="dhead" id="dhead"></div>
+      <div class="dbody" id="dbody"></div>
+    </aside>
+    <div class="lightbox" id="lb" role="dialog" aria-modal="true" aria-label="Documento">
+      <div class="lbimg" id="lbimg" tabindex="0"><img alt="" /></div>
+      <div class="lbtxt" id="lbtxt"></div>
+      <button class="btn gold lbclose" id="lbclose">
+        <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#x" /></svg> Cerrar
+      </button>
+    </div>
+    <script src="data.js" defer></script>
+    <script src="atlas.js?v=atlas1" defer></script>
+    <script src="app.js?v=atlas1" defer></script>
+  </body>
 </html>
