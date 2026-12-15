@@ -100,7 +100,7 @@
     if (id === "arbol") initView();
     else setWide(false);
     document.title =
-      (id === "inicio" ? "Archivo familiar" : $("#" + id + " h2").textContent) + " · Crimi & Alvarez";
+      (id === "inicio" ? "El árbol de los primos" : $("#" + id + " h2").textContent + " · El árbol de los primos");
     window.scrollTo(0, 0);
   }
   function go(id) {
@@ -561,6 +561,8 @@
             );
             if (byId[s].sibOf) sb.sibOf = m;
             addDesc(sb, sb.lo, sb.hi, vv);
+            // antepasados de hermanos y de sus parejas (p. ej. la familia de Tamara)
+            expandUp(sb);
           });
         }
         if (show) {
@@ -738,7 +740,10 @@
       : death
         ? "† " + death
         : "";
-    const canExpand = hasParents(p.id) && ["root", "anc"].includes(LAY.pos[p.id].b.kind);
+    const canExpand =
+      hasParents(p.id) &&
+      (["root", "anc"].includes(LAY.pos[p.id].b.kind) ||
+        !parentsAll(p.id).some((x) => LAY.pos[x]));
     const open = EXP.has(p.id);
     const action = (open ? "Ocultar antepasados de " : "Mostrar antepasados de ") + esc(p.n);
     const toggle = canExpand
@@ -1355,6 +1360,26 @@
       if (sib && hasParents(k)) EXP.add(sib);
     }
     if (hasParents(id) && ["anc", "root"].includes(FULL.where[id]?.kind)) EXP.add(id);
+    // ramas laterales: antepasados de hermanos y de sus parejas (p. ej. la familia de Tamara).
+    // Abrir a cada persona del camino que baja desde id hasta alguien del árbol principal.
+    else if (hasParents(id) || (kids[id] || []).length) {
+      const mainTree = (x) =>
+        ["anc", "root", "desc"].includes(FULL.where[x]?.kind) ||
+        spouses(x).some((y) => ["anc", "root", "desc"].includes(FULL.where[y]?.kind));
+      const down = (x, seen) => {
+        if (mainTree(x)) return [x];
+        for (const c of kids[x] || []) {
+          if (seen.has(c)) continue;
+          seen.add(c);
+          const r = down(c, seen);
+          if (r) return [x, ...r];
+        }
+        return null;
+      };
+      const path = down(id, new Set([id]));
+      if (path) path.slice(0, -1).forEach((x) => EXP.add(x));
+      if (path && hasParents(id)) EXP.add(id);
+    }
     rebuild();
     centerOn(id, null, true);
   }
