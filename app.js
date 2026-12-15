@@ -86,6 +86,7 @@
     if (menu.getAttribute("aria-expanded") === "true" && !e.target.closest("#menu")) setMenu(false);
   });
   function showTab(id) {
+    journey.stop(false);
     setMenu(false);
     if (id !== "mapa") atlas.stop();
     $$("#tabs a").forEach((a) => {
@@ -286,6 +287,7 @@
     $("#results").scrollTop = 0;
   }
   $("#find").onclick = () => {
+    journey.stop(false);
     atlas.pause();
     setMenu(false);
     lookup.value = "";
@@ -453,6 +455,7 @@
     }
   }
   $("#unfocus").addEventListener("click", () => {
+    if (view === "tree") save();
     focus = null;
     renderAll();
   });
@@ -543,7 +546,7 @@
           });
         if (expanded)
           (sibOfMap[m] || []).forEach((x) => {
-            if (!where[x]) sibs.push([x, via[m]]);
+            if (!where[x] && !sibs.some(([id]) => id === x)) sibs.push([x, via[m]]);
           });
         if (sibs.length) {
           const st = (inner[1] - inner[0]) / sibs.length;
@@ -724,6 +727,8 @@
     tc = $("#tc"),
     tl = $("#tl"),
     nodeEls = {};
+  const motion = createBranchMotion({ tv, tc, tl, reduced });
+  const camera = createTreeCamera({ tv, tc, horizon: $("#horizon"), reduced });
   const yearOf = (date) => (date ? String(date).match(/\d{4}/)?.[0] || "" : "");
   function nodeHTML(p) {
     const birth = yearOf(p.born),
@@ -768,6 +773,7 @@
     );
   }
   function paintTree() {
+    motion.before();
     if (!LAY) layoutTree();
     const lin = route ? new Set(route) : focus ? lineage(focus) : null;
     tc.style.width = LAY.w + "px";
@@ -791,6 +797,18 @@
         nodeEls[id] = el;
       }
       el.innerHTML = nodeHTML(p);
+      if (journey.active) {
+        const button = el.querySelector(".person-node");
+        if (id === selected) {
+          button.insertAdjacentHTML(
+            "beforeend",
+            '<span class="explore-stop">Explorar rama ' + icon("arrow-up-right") + "</span>",
+          );
+        } else {
+          button.tabIndex = -1;
+          button.title = "Viajar a " + p.n;
+        }
+      }
       el.style.setProperty("--c", BRANCHES[p.b].c);
       el.className =
         "tnode st-" +
@@ -810,9 +828,14 @@
       }
     });
     drawLinks(lin);
+    motion.after({ selected, route, journey: journey.active, positions: LAY.pos, parents: parentsAll });
     drawMini();
   }
   function drawLinks(lin) {
+    if (journey.active) {
+      tl.innerHTML = travelLinks();
+      return;
+    }
     const P = LAY.pos,
       NSs = "http://www.w3.org/2000/svg";
     let h = "";
@@ -833,7 +856,16 @@
           const m = (pa.sp.includes(c) && pa.m) || (pc.sp.includes(a) && pc.m) || "";
           const yr = (String(m).match(/\d{4}/) || [""])[0];
           const second = a === "azucena" || c === "azucena";
-          h += '<path class="lk sp' + (second ? " dash" : "") + '" d="M' + x1 + " " + y + "H" + x2 + '"/>';
+          h +=
+            `<path data-pair="${a} ${c}" class="lk sp` +
+            (second ? " dash" : "") +
+            '" d="M' +
+            x1 +
+            " " +
+            y +
+            "H" +
+            x2 +
+            '"/>';
           h +=
             '<g class="ring"><circle cx="' +
             mx +
@@ -849,7 +881,7 @@
           const alt = byId[a].id && PEOPLE.some((p) => (p.parAlt || []).includes(a));
           if (alt) {
             h +=
-              '<path class="lk sp dash" d="M' +
+              `<path data-pair="${a} ${c}" class="lk sp dash" d="M` +
               x1 +
               " " +
               y +
@@ -904,7 +936,13 @@
       f.kids.forEach((k) => {
         d += "M" + cx(k) + " " + barY + "V" + P[k].y;
       });
-      h += '<path class="lk pc' + (dash ? " dash" : "") + (hl ? " hl" : "") + '" d="' + d + '"/>';
+      h +=
+        `<path data-parents="${f.ps.join(" ")}" data-children="${f.kids.join(" ")}" data-mid="${mxp}" data-bar="${barY}" class="lk pc` +
+        (dash ? " dash" : "") +
+        (hl ? " hl" : "") +
+        '" d="' +
+        d +
+        '"/>';
     });
     // hermanos probables (sibOf)
     Object.keys(P).forEach((k) => {
@@ -914,7 +952,7 @@
           x2 = cx(s),
           y = P[k].y;
         h +=
-          '<path class="lk sib dash" d="M' +
+          `<path data-pair="${k} ${s}" class="lk sib dash" d="M` +
           x1 +
           " " +
           y +
@@ -1016,12 +1054,12 @@
   }
   function filterTree() {
     syncFilters();
-    clearSearch();
     if (view === "list") {
       pendingFilter = true;
       renderList();
       return;
     }
+    clearSearch();
     selected = gen = route = null;
     focus = null;
     const active = fBranch !== "all" || fStatus !== "all";
@@ -1093,13 +1131,13 @@
     return "<h4>" + label + "</h4>" + peopleRows(ids);
   }
   // Find a path through recorded relationships. A proposed sibling link stays explicitly tentative.
-  function pathToLea(start) {
+  function familyPath(start, end = "lea") {
     const queue = [[start]],
       seen = new Set([start]);
     while (queue.length) {
       const path = queue.shift(),
         id = path.at(-1);
-      if (id === "lea") return path;
+      if (id === end) return path;
       const neighbors = [
         ...(kids[id] || []),
         ...parentsAll(id),
@@ -1167,7 +1205,9 @@
         icon("arrow-left") +
         " Familia</button>" +
         close +
-        '</div><div class="explorer-content"><h3>Camino a Léa</h3><p>Los vínculos siguen las fichas familiares. Revisá la evidencia de cada paso.</p>';
+        '</div><div class="explorer-content"><h3>Camino a Léa</h3><p>Los vínculos siguen las fichas familiares. Revisá la evidencia de cada paso.</p><button class="trace" data-action="travel">' +
+        icon("circle-play") +
+        " Reproducir viaje</button>";
       route.forEach((id, i) => {
         const p = byId[id];
         html +=
@@ -1311,6 +1351,8 @@
     for (const k of ids) {
       if (!DIRECT.has(k)) extended = true;
       chainOf(k).forEach((v) => EXP.add(v));
+      const sib = byId[k].sibOf;
+      if (sib && hasParents(k)) EXP.add(sib);
     }
     if (hasParents(id) && ["anc", "root"].includes(FULL.where[id]?.kind)) EXP.add(id);
     rebuild();
@@ -1376,9 +1418,10 @@
       }
       return;
     }
+    if (act === "travel") return travel(route[0]);
     if (act === "path") {
       save();
-      route = pathToLea(selected);
+      route = familyPath(selected);
       focus = null;
       reveal(selected, { history: false, keepRoute: true });
       if (!mobile()) scrollRoute();
@@ -1417,13 +1460,15 @@
       if (!DIRECT.has(selected)) selected = null;
       focus = route = null;
     }
+    const seed = extended && !EXP.has("mariano") && !EXP.has("sol");
+    if (seed) {
+      EXP.add("mariano");
+      EXP.add("sol");
+    }
     rebuild();
     if (selected) centerOn(selected, null, true);
-    else if (extended && mobile() && EXP.size === 0) {
-      EXP = new Set(["mariano", "sol"]);
-      rebuild();
-      centerOn("mariano", 0.82, true);
-    } else fit(true);
+    else if (seed && mobile()) centerOn("mariano", 0.82, true);
+    else fit(true);
   };
   let T = { x: 0, y: 0, s: 1 };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1444,8 +1489,7 @@
       padY = Math.min(75, h * 0.24);
     T.x = clamp(T.x, padX - (LAY.w - PADX) * T.s, w - padX - PADX * T.s);
     T.y = clamp(T.y, padY - (LAY.h - PADY) * T.s, h - padY - PADY * T.s);
-    tc.classList.toggle("anim", !!anim);
-    tc.style.transform = "translate(" + T.x + "px," + T.y + "px) scale(" + T.s + ")";
+    camera.move(T, anim, journey.active);
     zoomLabel.textContent = Math.round(T.s * 100) + " %";
     overview = T.s < 0.53;
     tv.classList.toggle("overview", overview);
@@ -1528,6 +1572,12 @@
   tv.addEventListener(
     "wheel",
     (e) => {
+      if (journey.active) {
+        if (e.ctrlKey || e.metaKey) return;
+        e.preventDefault();
+        journey.wheel(e);
+        return;
+      }
       const r = tv.getBoundingClientRect();
       if (
         !e.ctrlKey &&
@@ -1537,6 +1587,7 @@
       )
         return;
       e.preventDefault();
+      T = camera.interrupt() || T;
       const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? tv.clientHeight : 1;
       if (e.ctrlKey || e.metaKey || e.deltaMode || (Math.abs(e.deltaY) >= 80 && e.deltaX === 0))
         zoomAt(
@@ -1576,6 +1627,11 @@
   window.addEventListener("pointermove", (e) => {
     if (!ptr.has(e.pointerId)) return;
     if (!moved && Math.hypot(e.clientX - origin.x, e.clientY - origin.y) < 5) return;
+    if (journey.active) {
+      moved = true;
+      return;
+    }
+    T = camera.interrupt() || T;
     const a = gesture();
     moved = true;
     tv.classList.add("grab");
@@ -1587,7 +1643,14 @@
   function endPtr(e) {
     if (ptr.delete(e.pointerId) && !ptr.size) {
       tv.classList.remove("grab");
-      if (moved) settle();
+      if (journey.active) {
+        if (moved && e.type === "pointerup") {
+          const x = origin.x - e.clientX,
+            y = origin.y - e.clientY;
+          const delta = Math.abs(y) > Math.abs(x) ? y : x;
+          if (Math.abs(delta) > 38) journey.step(Math.sign(delta));
+        }
+      } else if (moved) settle();
     }
   }
   window.addEventListener("pointerup", endPtr);
@@ -1600,6 +1663,16 @@
       return;
     }
     if (moved && e.detail) return;
+    if (journey.active) {
+      const id = e.target.closest("[data-tn]")?.dataset.tn;
+      if (!id) return;
+      if (id === selected) {
+        journey.stop(false);
+        reveal(id);
+        nodeEls[id]?.querySelector(".person-node").focus({ preventScroll: true });
+      } else journey.jump(id);
+      return;
+    }
     if (overview && e.detail) {
       inspectAt(e);
       return;
@@ -1616,6 +1689,13 @@
     }
   });
   tv.addEventListener("keydown", (e) => {
+    if (journey.active) {
+      if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) {
+        e.preventDefault();
+        journey.step(["ArrowLeft", "ArrowUp"].includes(e.key) ? -1 : 1);
+      }
+      return;
+    }
     const steps = { ArrowLeft: [90, 0], ArrowRight: [-90, 0], ArrowUp: [0, 90], ArrowDown: [0, -90] };
     if (steps[e.key]) {
       const [dx, dy] = steps[e.key];
@@ -1631,6 +1711,7 @@
     e.preventDefault();
   });
   tv.addEventListener("focusin", (e) => {
+    if (journey.active) return;
     const id = e.target.closest("[data-tn]")?.dataset.tn;
     if (!id || !LAY.pos[id] || !e.target.matches(":focus-visible")) return;
     const r = nodeEls[id].getBoundingClientRect(),
@@ -1677,7 +1758,7 @@
   const mini = $("#mini");
   let miniLayout, miniSelected;
   function drawMini() {
-    if (!LAY || !tv.clientWidth) return;
+    if (journey.active || !LAY || !tv.clientWidth) return;
     mini.hidden = overview || T.s <= frameScale() + 0.01 || tv.clientWidth < 590 || tv.clientHeight < 320;
     if (mini.hidden) return;
     const w = mini.clientWidth,
@@ -1861,12 +1942,120 @@
     rebuild();
     fit(false);
   }
+  // Playback borrows the viewport. Keep the previous expansion, selection,
+  // filter and camera together so it can return without changing Back/Forward.
+  const treeInstructions = tv.getAttribute("aria-label");
+  let departure;
+  function travel(start = "andrea", end = "lea") {
+    const path = familyPath(start, end);
+    if (!path.length) return;
+    clearTimeout(wheelTimer);
+    departure = snapshot();
+    route = path;
+    focus = gen = null;
+    fBranch = fStatus = "all";
+    shell.classList.remove("sheet", "has-person", "has-route");
+    tv.setAttribute("aria-label", "Recorrido familiar. Usá las flechas para cambiar de persona.");
+    tv.tabIndex = -1;
+    moved = false;
+    journey.start(start);
+    history.replaceState(null, "", "#viaje/" + start + "/" + end);
+  }
+  function travelFrame(animate) {
+    const amplitude = Math.min(155, tv.clientWidth * 0.19);
+    const pitch = clamp((tv.clientHeight / 0.8 - NH - 30) / 2, 132, ROWH);
+    const pos = {};
+    route.forEach((id, i) => {
+      pos[id] = {
+        x: PADX + amplitude * (1 + Math.sin((i * Math.PI) / 2)),
+        y: PADY + i * pitch,
+        b: { kind: "journey", g: byId[id].g },
+      };
+    });
+    LAY = { pos, w: 2 * (PADX + amplitude) + NW, h: 2 * PADY + NH + (route.length - 1) * pitch };
+    paintTree();
+    const p = pos[selected];
+    const scale = clamp(
+      Math.min(tv.clientHeight / (pitch * 2 + NH + 36), (tv.clientWidth - 22) / (2 * amplitude + NW)),
+      0.6,
+      1.55,
+    );
+    goToPoint(p.x + NW / 2, p.y + NH / 2, scale, animate);
+  }
+  function travelLinks() {
+    return route
+      .slice(1)
+      .map((id, i) => {
+        const from = route[i],
+          a = LAY.pos[from],
+          b = LAY.pos[id];
+        const x = a.x + NW / 2,
+          y = a.y + NH,
+          xx = b.x + NW / 2,
+          yy = b.y;
+        const type = relation(from, id);
+        const tentative = /Posible|por confirmar/.test(type);
+        const d = `M${x} ${y} C${x} ${yy - 15} ${xx} ${y + 15} ${xx} ${yy}`;
+        const label =
+          type === "Pareja"
+            ? "Pareja"
+            : type.startsWith("Posible")
+              ? "Posibles hermanos"
+              : parentsAll(from).includes(id)
+                ? "Madre o padre"
+                : "";
+        return (
+          `<path class="lk${tentative ? " dash" : ""}" data-pair="${from} ${id}" d="${d}"><title>${esc(type)}</title></path>` +
+          (label ? `<text class="lbl" x="${(x + xx) / 2}" y="${(y + yy) / 2 + 4}">${label}</text>` : "")
+        );
+      })
+      .join("");
+  }
+  const journey = createFamilyJourney({
+    getPeople: () => byId,
+    getPath: () => route,
+    icon,
+    esc,
+    yearOf,
+    reduced,
+    visit(id, ids, i) {
+      const returnFocus = tv.contains(document.activeElement);
+      selected = id;
+      travelFrame(i !== 0 || LAY.pos[id]?.b.kind === "journey");
+      if (returnFocus) nodeEls[id].querySelector(".person-node").focus({ preventScroll: true });
+    },
+    exit(restoreFocus) {
+      tv.setAttribute("aria-label", treeInstructions);
+      tv.tabIndex = 0;
+      if (location.hash === "#viaje/" + route[0] + "/" + route.at(-1))
+        history.replaceState(null, "", "#arbol");
+      restore([departure], []);
+      departure = null;
+      if (restoreFocus && document.activeElement === document.body)
+        $("#travel").focus({ preventScroll: true });
+    },
+  });
+  const picker = createConnectionPicker({
+    people: PEOPLE,
+    getPath: familyPath,
+    start: travel,
+    icon,
+    esc,
+    norm,
+    yearOf,
+  });
+  $("#travel").onclick = () => travel();
+  $("#connect").onclick = () => picker.open(selected);
   let prevW = 0,
     prevH = 0;
   new ResizeObserver(() => {
     const w = tv.clientWidth,
       h = tv.clientHeight;
     if (!w || !h) return;
+    if (journey.active) {
+      if (w !== prevW || h !== prevH) travelFrame(false);
+      return;
+    }
     if (!viewInit) initView();
     else if (framed) fit(false);
     else if (prevW) {
@@ -2165,7 +2354,7 @@
     true,
   );
   document.addEventListener("keydown", (e) => {
-    if (finder.open) return;
+    if (finder.open || picker.active || journey.active) return;
     const modal = lb.classList.contains("on") ? lb : drawer.classList.contains("on") ? drawer : null;
     if (e.key === "Escape") {
       if (modal === lb) closeDoc();
@@ -2226,7 +2415,13 @@
     const hash = location.hash.slice(1);
     if (drawer.classList.contains("on")) closeDrawer(false);
     if (lb.classList.contains("on")) closeDoc();
-    if (hash.startsWith("p-") && byId[hash.slice(2)]) {
+    if (hash.startsWith("viaje/")) {
+      const [, start, end] = hash.split("/");
+      showTab("arbol");
+      if (view !== "tree") $('[data-view="tree"]').click();
+      if (start !== end && allIds.includes(start) && allIds.includes(end)) travel(start, end);
+      else history.replaceState(null, "", "#arbol");
+    } else if (hash.startsWith("p-") && allIds.includes(hash.slice(2))) {
       showInTree(hash.slice(2), false);
       openPerson(hash.slice(2));
     } else showTab($$(".tab").some((s) => s.id === hash) ? hash : "inicio");

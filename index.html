@@ -21,7 +21,11 @@
     <link rel="icon" href="assets/raices.svg" />
     <link rel="preload" href="assets/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="assets/travesia.webp" as="image" />
-    <link rel="stylesheet" href="styles.css?v=tree4" />
+    <link rel="stylesheet" href="styles.css?v=viaje3" />
+    <link rel="stylesheet" href="branches.css?v=viaje3" />
+    <link rel="stylesheet" href="journey.css?v=viaje3" />
+    <link rel="stylesheet" href="connections.css?v=viaje3" />
+    <link rel="stylesheet" href="scenery.css?v=viaje3" />
   </head>
   <body>
     <a class="skip" href="#main">Ir al contenido</a>
@@ -267,9 +271,21 @@
                   <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#unfold-vertical" /></svg>
                   <span>Expandir todo</span>
                 </button>
-                <button data-tc="index" class="mobile-index">
+                <button data-tc="index" class="mobile-index" aria-label="Generaciones" title="Generaciones">
                   <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#layers" /></svg>
-                  Generaciones
+                  <span>Generaciones</span>
+                </button>
+                <button id="connect" aria-label="Conectar a dos personas" title="Conectar a dos personas">
+                  <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#waypoints" /></svg
+                  ><span>Conectar</span>
+                </button>
+                <button
+                  id="travel"
+                  title="Viajar por 13 generaciones, de Andrea a Léa"
+                  aria-label="Viaje familiar"
+                >
+                  <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#circle-play" /></svg
+                  >Viaje<span> familiar</span>
                 </button>
               </div>
               <div
@@ -279,6 +295,7 @@
                 role="group"
                 aria-label="Árbol interactivo. Usá las flechas para moverte, más y menos para cambiar el zoom, Inicio para volver al centro."
               >
+                <div id="horizon" aria-hidden="true"></div>
                 <div class="tc" id="tc"><svg class="tl" id="tl" aria-hidden="true"></svg></div>
                 <div class="mini" id="mini" title="Tocá o arrastrá para moverte"></div>
                 <div id="mapHint" hidden>Elegí una zona para acercarte</div>
@@ -407,6 +424,10 @@
     </div>
     <script src="data.js" defer></script>
     <script src="atlas.js?v=atlas1" defer></script>
-    <script src="app.js?v=tree4" defer></script>
+    <script src="camera.js?v=viaje3" defer></script>
+    <script src="branches.js?v=viaje3" defer></script>
+    <script src="journey.js?v=viaje3" defer></script>
+    <script src="connections.js?v=viaje3" defer></script>
+    <script src="app.js?v=viaje3" defer></script>
   </body>
 </html>

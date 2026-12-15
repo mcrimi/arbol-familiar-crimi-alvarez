@@ -1318,9 +1318,6 @@ body:has(#arbol.on.wide) {
   transform-origin: 0 0;
   will-change: transform;
 }
-.tc.anim {
-  transition: transform 0.41s cubic-bezier(0.22, 0.72, 0.25, 1);
-}
 .tl {
   position: absolute;
   inset: 0;

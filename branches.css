@@ -1,0 +1,67 @@
+/* Moving cards and their joints share one tree-local timeline. */
+.tv.branch-motion .tnode {
+  transition-property: none;
+  transform-origin: center;
+}
+.branch-ghost {
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+}
+.branch-motion .tnode.current::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  pointer-events: none;
+  border-radius: 18px;
+  border: 2px solid #ce943b;
+  box-shadow:
+    0 0 0 5px #dfad581a,
+    0 2px 24px #d2933870;
+  opacity: var(--arrival, 0);
+}
+.branch-trace {
+  pointer-events: none;
+}
+.branch-trace path {
+  fill: none;
+  stroke: #c4842d;
+  stroke-width: 4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.branch-trace circle:first-child {
+  fill: #e6a04042;
+}
+.branch-trace circle:last-child {
+  fill: #fff3c3;
+  stroke: #b36c16;
+  stroke-width: 2.25;
+}
+@media (prefers-reduced-motion: reduce) {
+  .branch-trace,
+  .branch-ghost,
+  .branch-motion .tnode.current::after {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .branch-motion .lk.hl {
+    animation: branch-connection 0.65s ease-out;
+  }
+}
+@keyframes branch-connection {
+  0% {
+    stroke: #938265;
+    stroke-width: 1.65;
+  }
+  40% {
+    stroke: #bc893b;
+    stroke-width: 4;
+  }
+  100% {
+    stroke: #287462;
+    stroke-width: 3.2;
+  }
+}

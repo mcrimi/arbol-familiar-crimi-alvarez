@@ -1,0 +1,342 @@
+/* Guided route: a printed chapter beside the live tree. */
+#treewrap.touring {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(325px, 27vw, 405px);
+  grid-template-rows: minmax(0, 1fr);
+}
+#treewrap.touring :is(#explorer, .tree-tools, .tree-dock, .mini, #mapHint) {
+  display: none;
+}
+#treewrap.touring .canvas {
+  min-height: 0;
+}
+.family-journey {
+  --fog: #f9efd8;
+  --brass: #e9c68b;
+  --hairline: #e5d2a240;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  color: var(--fog);
+  background: var(--grain), radial-gradient(ellipse at 5% 5%, #275c50, transparent 76%), #113a34;
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  padding-inline: clamp(18px, 1.85vw, 32px);
+  container-type: size;
+}
+.family-journey::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url(assets/raices.svg) 100% 55% / 85% auto no-repeat;
+  filter: brightness(6) sepia(1);
+  opacity: 0.035;
+  pointer-events: none;
+}
+.fj-header,
+.fj-header span,
+.family-journey button,
+.fj-place,
+.fj-bar,
+.fj-caption {
+  display: flex;
+  align-items: center;
+}
+.fj-header {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--hairline);
+  gap: 10px;
+  padding: 13px 0;
+  flex: none;
+}
+.fj-header span {
+  gap: 9px;
+  min-width: 0;
+}
+.fj-header span .icon {
+  color: var(--brass);
+}
+.fj-header b {
+  font:
+    500 1rem/1.15 DM,
+    sans-serif;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.family-journey button {
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 50%;
+  transition: background 0.2s;
+}
+.family-journey button:focus-visible,
+.fj-track input:focus-visible {
+  outline-color: var(--brass);
+}
+.family-journey button:not(:disabled):hover {
+  background: #fef3d31f;
+}
+.fj-end {
+  margin-right: -8px;
+}
+.fj-page {
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--hairline) transparent;
+  padding-block: clamp(14px, 4cqh, 34px);
+}
+.fj-story {
+  margin-block: auto;
+  min-width: 0;
+  width: 100%;
+}
+.fj-caption {
+  gap: 7px;
+  color: #ecdfbf;
+  font-size: 0.81rem;
+  font-weight: 520;
+  letter-spacing: 0.015em;
+}
+.fj-date {
+  margin: clamp(16px, 4cqh, 34px) 0 6px;
+  color: var(--brass);
+  font: italic 355 clamp(3rem, 11cqh, 5.2rem)/0.9 var(--serif);
+  letter-spacing: -0.05em;
+  font-variant-numeric: lining-nums;
+}
+.fj-page h3 {
+  font-size: clamp(1.68rem, 5.6cqh, 2.24rem);
+  color: var(--fog);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.fj-caption + h3 {
+  margin-top: 17px;
+}
+.fj-place {
+  gap: 6px;
+  margin-top: 9px;
+  color: var(--brass);
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+.fj-place .icon {
+  width: 16px;
+  height: 16px;
+}
+.fj-page p {
+  margin-top: clamp(15px, 3.6cqh, 25px);
+  font: 400 clamp(1.1rem, 3.45cqh, 1.3rem)/1.42 var(--serif);
+  color: var(--fog);
+  text-wrap: pretty;
+}
+.fj-controls {
+  padding: 0 0 clamp(14px, 4cqh, 30px);
+  flex: none;
+}
+.fj-track {
+  position: relative;
+  height: 30px;
+  display: flex;
+  align-items: center;
+}
+.fj-line {
+  position: absolute;
+  width: 100%;
+  height: 3px;
+  background: var(--hairline);
+  border-radius: 2px;
+}
+.fj-line i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--brass);
+  transform-origin: left;
+}
+.fj-track input {
+  width: 100%;
+  margin: 0;
+  position: relative;
+  cursor: pointer;
+  appearance: none;
+  outline-offset: 2px;
+  height: 28px;
+  background: transparent;
+}
+.fj-track input::-webkit-slider-thumb {
+  appearance: none;
+  border: 0;
+  width: 13px;
+  height: 13px;
+  background: var(--brass);
+  box-shadow: 0 0 0 3px #18463d;
+  border-radius: 50%;
+}
+.fj-track input::-moz-range-thumb {
+  border: 0;
+  width: 13px;
+  height: 13px;
+  background: var(--brass);
+  box-shadow: 0 0 0 3px #18463d;
+  border-radius: 50%;
+}
+.fj-bar {
+  margin-top: 8px;
+  justify-content: space-between;
+  gap: 3px;
+}
+.fj-count,
+.fj-speed {
+  font-size: 0.83rem;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  color: var(--brass);
+  white-space: nowrap;
+}
+.family-journey .fj-speed {
+  width: 48px;
+  border: 1px solid var(--hairline);
+  border-radius: 20px;
+  font-size: 0.8rem;
+}
+.family-journey .fj-toggle {
+  color: #123f38;
+  background: var(--fog);
+  width: 52px;
+  height: 52px;
+}
+.family-journey .fj-toggle:hover:not(:disabled) {
+  background: var(--brass);
+}
+.fj-toggle .icon {
+  width: 21px;
+  height: 21px;
+}
+@container (max-height:500px) {
+  .fj-header {
+    padding-block: 5px;
+  }
+  .fj-controls {
+    padding-bottom: 8px;
+  }
+  .fj-bar {
+    margin-top: 0;
+  }
+  .family-journey .fj-toggle {
+    width: 44px;
+    height: 44px;
+  }
+  .fj-date {
+    font-size: 2.6rem;
+    margin-top: 14px;
+  }
+  .fj-page {
+    padding-block: 12px;
+  }
+  .fj-page h3 {
+    font-size: 1.64rem;
+  }
+  .fj-place {
+    margin-top: 5px;
+  }
+  .fj-page p {
+    font-size: 1.075rem;
+    margin-top: 12px;
+    line-height: 1.35;
+  }
+}
+@media (max-width: 900px) {
+  #treewrap.touring {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+  .family-journey {
+    padding-inline: 15px;
+  }
+}
+@media (max-width: 730px) and (orientation: portrait), (max-width: 590px) {
+  #treewrap.touring {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) min(56%, 340px);
+  }
+  .family-journey {
+    padding-inline: 16px;
+  }
+  .fj-header {
+    padding: 0;
+    border: none;
+  }
+  .fj-header b,
+  .fj-caption,
+  .fj-place {
+    font-size: 0.78rem;
+  }
+  .fj-header span .icon {
+    width: 16px;
+  }
+  .fj-page {
+    padding: 5px 0 3px;
+  }
+  .fj-story {
+    margin-block: auto;
+  }
+  .fj-caption {
+    color: var(--brass);
+    margin-bottom: 6px;
+  }
+  .fj-date {
+    float: right;
+    font-size: 2.05rem;
+    margin: 1px 1px 0 10px;
+  }
+  .fj-page h3 {
+    font-size: 1.4rem;
+  }
+  .fj-caption + h3 {
+    margin-top: 0;
+  }
+  .fj-place {
+    margin-top: 3px;
+  }
+  .fj-page p {
+    margin-top: 7px;
+    font-size: 1rem;
+    line-height: 1.3;
+  }
+  .fj-line {
+    height: 2px;
+  }
+  .fj-track {
+    height: 24px;
+  }
+  .fj-controls {
+    padding-bottom: 8px;
+  }
+  .fj-bar {
+    margin-top: 0;
+  }
+  .family-journey .fj-toggle {
+    height: 42px;
+    width: 42px;
+  }
+  .family-journey::before {
+    background-size: 58%;
+    background-position: right;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fj-line i,
+  .family-journey button {
+    transition: none !important;
+  }
+}

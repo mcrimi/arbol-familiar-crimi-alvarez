@@ -1,0 +1,177 @@
+/* The landscape is fixed to the viewport, with a little depth as the tree moves. */
+#horizon {
+  position: absolute;
+  inset: -2% -2.2%;
+  pointer-events: none;
+  background: url(assets/horizonte.webp) center bottom / 100% 100% no-repeat;
+  opacity: 0.49;
+  transition: opacity 0.65s;
+}
+.canvas {
+  background:
+    radial-gradient(#b7a98d66 0.7px, transparent 0.96px) 0 0/19px 19px,
+    radial-gradient(ellipse at center, #fffffa, #f4efdf);
+}
+#travel {
+  background: var(--navy);
+  color: #fff9eb;
+  border-radius: 8px;
+  padding-inline: 15px;
+  margin-left: 6px;
+  gap: 0;
+  transition:
+    background 0.25s,
+    box-shadow 0.25s;
+}
+#travel:hover {
+  background: #236051;
+  box-shadow: 0 2px 9px #1d49362b;
+}
+#travel .icon {
+  color: #f9d998;
+  margin-right: 7px;
+}
+#travel span {
+  margin-left: 0.24em;
+}
+#arbol:has(.touring) :is(.tbar, #focusbar) {
+  display: none !important;
+}
+#treewrap.touring #horizon {
+  opacity: 0.86;
+}
+.touring .tv {
+  cursor: default;
+}
+.touring .tnode:not(.current) .person-node {
+  border-color: #ae925e;
+  box-shadow: 0 4px 10px #68492a15;
+  background: #fffbf1e6;
+}
+.touring .tnode.current .person-node {
+  box-shadow:
+    0 0 0 3px #fdf7e7,
+    0 0 0 5px #b49459,
+    0 7px 28px #5d3d133b;
+}
+.touring .lk {
+  stroke: #9a7850;
+  stroke-width: 2.3;
+}
+.touring .tl .lbl {
+  fill: #533820;
+  stroke: #fff2d4;
+  stroke-width: 6;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .who,
+  .explorer-content > :is(.kin-row, .generation-row, .trace) {
+    animation: reveal-family 0.31s ease-out backwards;
+  }
+  .explorer-content > :nth-child(2) {
+    animation-delay: 30ms;
+  }
+  .explorer-content > :nth-child(3) {
+    animation-delay: 60ms;
+  }
+  .explorer-content > :nth-child(4) {
+    animation-delay: 90ms;
+  }
+  .explorer-content > :nth-child(n + 5) {
+    animation-delay: 110ms;
+  }
+  @keyframes reveal-family {
+    from {
+      opacity: 0;
+      transform: translateY(5px);
+    }
+  }
+}
+@media (max-width: 850px) {
+  .tree-tools button {
+    padding-inline: 7px;
+  }
+  .tree-tools [data-tc="core"] span,
+  .tree-tools [data-tc="all"] span {
+    display: none;
+  }
+  .tree-tools [data-tc="all"] {
+    margin-left: 0;
+  }
+  .tree-tools .mobile-index {
+    margin-left: auto;
+  }
+}
+@media (max-width: 620px) {
+  .tree-tools button span {
+    display: none;
+  }
+  #travel {
+    padding-inline: 11px;
+    margin-left: 0;
+  }
+  .tree-tools .mobile-index .icon {
+    display: block;
+  }
+}
+@media (max-width: 380px) {
+  .tree-tools {
+    gap: 1px;
+  }
+  .tree-tools .divider {
+    display: none;
+  }
+  .tree-tools button {
+    min-width: 32px;
+    padding-inline: 4px;
+  }
+  #travel {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 330px) {
+  #travel {
+    font-size: 0;
+    padding-inline: 4px;
+  }
+  #travel .icon {
+    margin: 0;
+  }
+}
+.touring .tnode.current .person-node {
+  padding-block: 6px;
+  gap: 5px;
+}
+.explore-stop {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: #fff3ce;
+  font:
+    550 11px DM,
+    sans-serif;
+}
+.explore-stop .icon {
+  width: 13px;
+  height: 13px;
+}
+.touring .tnode:not(.current) .person-node:hover {
+  border-color: #674919;
+  box-shadow: 0 4px 14px #68492a40;
+}
+.touring .tnode.current:hover .explore-stop {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.touring .person-node:hover {
+  transform: translateY(-2px);
+}
+@media (max-width: 620px) {
+  #horizon {
+    background-size: 100% min(100%, 75vw);
+    background-color: #fce9c4;
+    mask-image: linear-gradient(transparent max(0%, 100% - 75vw), #000 90%);
+  }
+}

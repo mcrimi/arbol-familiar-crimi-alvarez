@@ -1,0 +1,215 @@
+.connection-picker {
+  width: min(520px, 94vw);
+  max-width: none;
+  max-height: 92dvh;
+  padding: clamp(18px, 5vw, 32px);
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  background: var(--parch) var(--grain);
+  color: var(--ink);
+  box-shadow: 0 24px 74px #0d241f40;
+  overscroll-behavior: contain;
+}
+.connection-picker::backdrop {
+  background: #0c241e85;
+  backdrop-filter: blur(5px);
+}
+.connection-picker header,
+.connection-actions,
+.connection-query,
+.connection-stop,
+.connection-list button,
+.connection-count {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.connection-picker .eyebrow {
+  font-size: 0.73rem;
+  gap: 9px;
+}
+.connection-picker .eyebrow .icon {
+  font-size: 1rem;
+}
+.connection-picker h2 {
+  font-size: clamp(1.8rem, 6.5vw, 2.38rem);
+  margin: 14px 0 23px;
+  text-wrap: balance;
+}
+.connection-pair {
+  position: relative;
+  display: grid;
+  grid-auto-rows: 1fr;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding-left: 28px;
+}
+.connection-pair::before {
+  content: "";
+  position: absolute;
+  top: 25%;
+  bottom: 25%;
+  left: 6px;
+  border-left: 2px dotted var(--gold);
+}
+.connection-stop,
+.connection-list button {
+  width: 100%;
+  text-align: left;
+  padding: 13px 17px;
+  border-radius: 9px;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.connection-stop {
+  position: relative;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+}
+.connection-stop > span {
+  min-width: 0;
+}
+.connection-stop::before {
+  content: "";
+  position: absolute;
+  left: -29px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--gold2);
+  border-radius: 50%;
+  background: var(--parch);
+}
+.connection-stop:last-child::before {
+  background: var(--crim);
+  box-shadow: inset 0 0 0 2px var(--parch);
+}
+.connection-stop .icon,
+.connection-list .icon {
+  color: var(--gold2);
+}
+.connection-stop:hover,
+.connection-list button:hover,
+.connection-list [aria-pressed="true"] {
+  background: #f7ecd6;
+  border-color: var(--gold);
+}
+.connection-label {
+  display: block;
+  font-size: 0.69rem;
+  letter-spacing: 0.14em;
+  font-weight: 680;
+  text-transform: uppercase;
+  color: var(--gold2);
+  margin-bottom: 5px;
+}
+.connection-person {
+  display: grid;
+  gap: 3px;
+  overflow-wrap: anywhere;
+}
+.connection-person b {
+  font: 510 1.42rem/1.13 var(--serif);
+  letter-spacing: -0.02em;
+}
+.connection-person small,
+.connection-results {
+  font-size: 0.82rem;
+  color: var(--muted);
+  line-height: 1.35;
+}
+.connection-swap {
+  position: absolute;
+  z-index: 1;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: var(--parch);
+  box-shadow: 0 2px 6px #67461917;
+}
+.connection-actions {
+  flex-wrap: wrap;
+  margin-top: 24px;
+}
+.connection-count {
+  gap: 7px;
+  font-weight: 560;
+  font-size: 0.93rem;
+  color: var(--gold2);
+}
+.connection-query input {
+  min-width: 0;
+  padding-left: 14px;
+}
+.connection-results {
+  padding-block: 16px 8px;
+}
+.connection-list {
+  height: clamp(130px, 41dvh, 320px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-block: 1px solid var(--rule);
+  scrollbar-color: var(--gold) transparent;
+}
+.connection-list button {
+  padding: 11px 10px;
+  border-radius: 0;
+}
+.connection-list button + button {
+  border-top: 1px solid #d6cbb580;
+}
+.connection-list button:focus-visible {
+  outline-offset: -3px;
+}
+.connection-list b {
+  font-size: 1.22rem;
+}
+.connection-list .connection-invert {
+  font-size: 0.83rem;
+  font-weight: 600;
+  color: var(--gold2);
+}
+@media (max-width: 440px) {
+  .connection-actions {
+    flex-direction: column;
+    margin-top: 18px;
+  }
+  .connection-actions button {
+    width: 100%;
+  }
+  .connection-stop {
+    padding: 13px;
+  }
+  .connection-swap {
+    right: 2px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .connection-picker[open] {
+    animation: connection-open 0.32s cubic-bezier(0.2, 0.75, 0.24, 1);
+  }
+  .connection-picker[open]::backdrop {
+    animation: connection-fade 0.24s ease-out;
+  }
+  .connection-pair::before {
+    animation: connection-trace 0.54s ease-out;
+    transform-origin: top;
+  }
+}
+@keyframes connection-open {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+}
+@keyframes connection-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes connection-trace {
+  from {
+    transform: scaleY(0);
+  }
+}
