@@ -21,7 +21,7 @@
     <link rel="icon" href="assets/raices.svg" />
     <link rel="preload" href="assets/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="assets/travesia.webp" as="image" />
-    <link rel="stylesheet" href="styles.css?v=atlas1" />
+    <link rel="stylesheet" href="styles.css?v=tree4" />
   </head>
   <body>
     <a class="skip" href="#main">Ir al contenido</a>
@@ -171,40 +171,59 @@
       </section>
       <section class="tab" id="arbol">
         <div class="wrap">
-          <div class="sec-h">
-            <h2>Árbol familiar</h2>
-            <p>
-              Desde Léa y Eloísa hasta Andrea Scampini, hacia 1650. Elegí a alguien para leer su historia o
-              usá el signo + para descubrir a sus antepasados.
-            </p>
-          </div>
           <div class="toolbar tbar">
-            <div class="seg">
-              <button class="on" data-view="tree">
-                <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#network" /></svg>
-                Árbol</button
-              ><button data-view="list">
-                <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#list" /></svg> Lista
-              </button>
-            </div>
+            <h2>Árbol familiar</h2>
             <div class="sbox">
-              <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#search" /></svg
-              ><input
+              <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#search" /></svg>
+              <input
                 class="search"
                 id="q"
                 type="search"
                 autocomplete="off"
                 aria-label="Buscar por nombre, lugar o año"
-                placeholder="Nombre, lugar o año"
+                placeholder="Buscar por nombre, lugar o año"
+                role="combobox"
+                aria-controls="qres"
+                aria-expanded="false"
+                aria-autocomplete="list"
               />
-              <div class="qres" id="qres" hidden></div>
+              <div class="qres" id="qres" role="listbox" aria-label="Personas" hidden></div>
             </div>
-            <button class="btn ghost" id="filter" aria-expanded="false" aria-controls="filters">
+            <div class="seg">
+              <button class="on" data-view="tree" aria-pressed="true">
+                <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#network" /></svg> Árbol
+              </button>
+              <button data-view="list" aria-pressed="false">
+                <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#list" /></svg> Lista
+              </button>
+            </div>
+            <button
+              class="btn ghost"
+              id="filter"
+              aria-label="Filtros"
+              aria-expanded="false"
+              aria-controls="filters"
+            >
               <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#sliders-horizontal" /></svg>
-              Filtros <span></span>
+              <span class="long">Filtros</span><span id="filterCount"></span>
+            </button>
+            <button
+              class="btn ghost"
+              id="wide"
+              aria-pressed="false"
+              title="Pantalla completa"
+              aria-label="Pantalla completa"
+            >
+              <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#expand" /></svg>
             </button>
           </div>
           <div id="filters" hidden>
+            <div class="filter-head">
+              <strong>Rama familiar y evidencia</strong><button id="clearFilter">Limpiar filtros</button
+              ><button id="closeFilter" aria-label="Cerrar filtros">
+                <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#x" /></svg>
+              </button>
+            </div>
             <div class="toolbar" id="bfilters"></div>
             <div class="toolbar" id="sfilters"></div>
             <div class="legend">
@@ -217,35 +236,79 @@
             <span id="focustxt"></span><button class="btn gold" id="unfocus">Ver todos</button>
           </div>
           <div id="treewrap">
-            <div class="tctrl" id="tctrl">
-              <button data-tc="in" aria-label="Acercar">
-                <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#plus" /></svg></button
-              ><button data-tc="out" aria-label="Alejar">
-                <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#minus" /></svg>
-              </button>
-              <button data-tc="fit">
-                <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#maximize" /></svg>
-                Ajustar</button
-              ><button data-tc="elo">
-                <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#locate" /></svg> Centrar en
-                Eloísa
-              </button>
-              <button data-tc="all">
-                <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#expand" /></svg> Expandir
-                todo</button
-              ><button data-tc="core">
-                <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#shrink" /></svg> Núcleo
-                familiar
-              </button>
-            </div>
-            <div class="tv" id="tv">
-              <div class="tc" id="tc"><svg class="tl" id="tl" xmlns="http://www.w3.org/2000/svg"></svg></div>
-              <div class="mini" id="mini" title="Tocá para moverte"></div>
-              <div class="thint">
-                <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#move" /></svg> Arrastrá para
-                moverte. Usá la rueda o dos dedos para acercarte.
+            <div class="canvas">
+              <div class="tree-tools">
+                <button
+                  data-tc="back"
+                  title="Volver a la vista anterior"
+                  aria-label="Vista anterior"
+                  disabled
+                >
+                  <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#arrow-left" /></svg>
+                </button>
+                <button
+                  data-tc="forward"
+                  title="Volver a la vista siguiente"
+                  aria-label="Vista siguiente"
+                  disabled
+                >
+                  <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#arrow-right" /></svg>
+                </button>
+                <span class="divider"></span>
+                <button
+                  data-tc="core"
+                  title="Volver al núcleo familiar"
+                  aria-label="Volver al núcleo familiar"
+                >
+                  <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#house" /></svg>
+                  <span>Inicio</span>
+                </button>
+                <button data-tc="all" title="Expandir las 13 generaciones" aria-label="Expandir todo">
+                  <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#unfold-vertical" /></svg>
+                  <span>Expandir todo</span>
+                </button>
+                <button data-tc="index" class="mobile-index">
+                  <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#layers" /></svg>
+                  Generaciones
+                </button>
+              </div>
+              <div
+                class="tv"
+                id="tv"
+                tabindex="0"
+                role="group"
+                aria-label="Árbol interactivo. Usá las flechas para moverte, más y menos para cambiar el zoom, Inicio para volver al centro."
+              >
+                <div class="tc" id="tc"><svg class="tl" id="tl" aria-hidden="true"></svg></div>
+                <div class="mini" id="mini" title="Tocá o arrastrá para moverte"></div>
+                <div id="mapHint" hidden>Elegí una zona para acercarte</div>
+              </div>
+              <div class="tree-dock">
+                <div class="zoom">
+                  <button data-tc="out" aria-label="Alejar" title="Alejar">
+                    <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#minus" /></svg>
+                  </button>
+                  <button data-tc="actual" title="Volver al 100 %" aria-label="Volver al 100 %">100 %</button>
+                  <button data-tc="in" aria-label="Acercar" title="Acercar">
+                    <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#plus" /></svg>
+                  </button>
+                  <span class="divider"></span>
+                  <button data-tc="fit" title="Ajustar a la pantalla" aria-label="Ajustar a la pantalla">
+                    <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#maximize" /></svg>
+                  </button>
+                </div>
+                <span class="hint"
+                  ><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#move" /></svg> Arrastrá
+                  para moverte</span
+                >
+                <button id="familyMode" aria-pressed="false" title="Incluir hermanos y sus familias">
+                  <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#users-round" /></svg>
+                  Familia ampliada
+                </button>
               </div>
             </div>
+            <aside id="explorer" aria-label="Explorar el árbol"></aside>
+            <div id="treeStatus" class="visually-hidden" role="status"></div>
           </div>
           <div id="tree" hidden></div>
         </div>
@@ -344,6 +407,6 @@
     </div>
     <script src="data.js" defer></script>
     <script src="atlas.js?v=atlas1" defer></script>
-    <script src="app.js?v=atlas1" defer></script>
+    <script src="app.js?v=tree4" defer></script>
   </body>
 </html>

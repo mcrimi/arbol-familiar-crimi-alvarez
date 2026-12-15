@@ -94,6 +94,10 @@
     });
     $$(".tab").forEach((section) => section.classList.toggle("on", section.id === id));
     if (id === "mapa") atlas.refresh();
+    hideHits();
+    setFilters(false);
+    if (id === "arbol") initView();
+    else setWide(false);
     document.title =
       (id === "inicio" ? "Archivo familiar" : $("#" + id + " h2").textContent) + " · Crimi & Alvarez";
     window.scrollTo(0, 0);
@@ -149,7 +153,7 @@
     go(b.dataset.to);
     if (b.dataset.to === "arbol") {
       $('[data-view="' + (b === b.parentNode.firstChild ? "list" : "tree") + '"]').click();
-      if (b === b.parentNode.children[3]) setFilters(true);
+      if (b === b.parentNode.children[3]) setTimeout(() => setFilters(true), 0);
     }
   };
   const stories = [
@@ -341,21 +345,36 @@
   $("#bfilters").addEventListener("click", (e) => {
     const b = e.target.closest("[data-b]");
     if (!b) return;
+    if (view === "tree") save();
     fBranch = b.dataset.b;
-    $$("[data-b]").forEach((x) => x.classList.toggle("on", x === b));
-    renderAll();
+    filterTree();
   });
   $("#sfilters").addEventListener("click", (e) => {
     const b = e.target.closest("[data-s]");
     if (!b) return;
+    if (view === "tree") save();
     fStatus = b.dataset.s;
-    $$("[data-s]").forEach((x) => x.classList.toggle("on", x === b));
-    renderAll();
+    filterTree();
   });
   const hay = (p) =>
     norm([p.n, p.born, p.died, p.bp, p.dp, p.m, p.tag, p.bio, p.facts.join(" "), BRANCHES[p.b].n].join(" "));
-  const passF = (p) =>
-    (fBranch === "all" || p.b === fBranch || p.b === "nucleo") && (fStatus === "all" || p.st === fStatus);
+  function matches(p) {
+    const value = hay(p);
+    return q.split(/\s+/).every((word) => value.includes(word));
+  }
+  function rank(p) {
+    const name = norm(p.n);
+    return name === q
+      ? 5
+      : name.startsWith(q)
+        ? 4
+        : name.includes(q)
+          ? 3
+          : q.split(/\s+/).every((word) => name.includes(word))
+            ? 2
+            : 0;
+  }
+  const passF = (p) => (fBranch === "all" || p.b === fBranch) && (fStatus === "all" || p.st === fStatus);
   function lineage(id) {
     const s = new Set([id]);
     const up = (x) => {
@@ -379,10 +398,10 @@
     return s;
   }
   function renderList() {
-    const lin = focus ? lineage(focus) : null;
+    const lin = route ? new Set(route) : focus ? lineage(focus) : null;
     let html = "";
     for (let g = 1; g <= 13; g++) {
-      const ps = PEOPLE.filter((p) => p.g === g && passF(p) && (!q || hay(p).includes(q)));
+      const ps = PEOPLE.filter((p) => p.g === g && passF(p) && (!q || matches(p)));
       if (!ps.length) continue;
       html +=
         '<div class="gen"><div class="genlab"><small>Generación</small><b>' +
@@ -420,17 +439,18 @@
       '<p class="empty">No encontramos a nadie con ese criterio. Probá con otro nombre, lugar o año.</p>';
   }
   function renderFocusBar() {
-    const lin = focus ? lineage(focus) : null;
+    const lin = route ? new Set(route) : focus ? lineage(focus) : null;
     $("#focusbar").style.display = focus ? "flex" : "none";
     if (focus)
       $("#focustxt").textContent = "Línea directa de " + byId[focus].n + " (" + lin.size + " personas)";
   }
   function renderAll() {
-    const total = Number(fBranch !== "all") + Number(fStatus !== "all");
-    $("#filter span").textContent = total || "";
-    renderFocusBar();
+    syncFilters();
     if (view === "list") renderList();
-    else paintTree();
+    else {
+      paintTree();
+      renderExplorer();
+    }
   }
   $("#unfocus").addEventListener("click", () => {
     focus = null;
@@ -438,13 +458,22 @@
   });
   $$("[data-view]").forEach((b) =>
     b.addEventListener("click", () => {
+      if (view !== b.dataset.view) clearSearch();
       view = b.dataset.view;
+      if (view === "list") setWide(false);
+      $("#wide").hidden = view === "list";
+      $$("[data-view]").forEach((x) => x.setAttribute("aria-pressed", x === b));
       $$("[data-view]").forEach((x) => x.classList.toggle("on", x === b));
       $("#treewrap").hidden = view !== "tree";
       $("#tree").hidden = view !== "list";
       if (view === "tree") {
         layoutTree();
         if (!viewInit) initView();
+        if (pendingFilter) {
+          pendingFilter = false;
+          filterTree();
+        }
+        window.scrollTo(0, 0);
       }
       renderAll();
     }),
@@ -463,13 +492,13 @@
   const kidsOfSet = (ids) =>
     PEOPLE.filter((p) => parentsAll(p.id).some((x) => ids.includes(x))).map((p) => p.id);
   const isSp = (a, b) => byId[a].sp.includes(b) || byId[b].sp.includes(a);
-  const NW = 184,
-    NH = 84,
-    CG = 44,
-    ROWH = 210,
-    PADX = 200,
+  const NW = 200,
+    NH = 102,
+    CG = 48,
+    ROWH = 180,
+    PADX = 50,
     PADY = 70;
-  function build(E) {
+  function build(E, expanded = true) {
     const blocks = [],
       where = {},
       via = {};
@@ -507,14 +536,15 @@
         const show = E.has(m) && hasParents(m);
         const par = parentsAll(m);
         const sibs = [];
-        if (show)
+        if (show && expanded)
           PEOPLE.forEach((p) => {
             if (p.id !== m && !where[p.id] && parentsAll(p.id).some((x) => par.includes(x)))
               sibs.push([p.id, m]);
           });
-        (sibOfMap[m] || []).forEach((x) => {
-          if (!where[x]) sibs.push([x, via[m]]);
-        });
+        if (expanded)
+          (sibOfMap[m] || []).forEach((x) => {
+            if (!where[x]) sibs.push([x, via[m]]);
+          });
         if (sibs.length) {
           const st = (inner[1] - inner[0]) / sibs.length;
           sibs.forEach(([s, vv], i) => {
@@ -535,7 +565,7 @@
           if (pp.length) {
             let mem = [];
             pp.forEach((x, j) => {
-              const ex = spouses(x).filter((y) => !where[y] && !pp.includes(y));
+              const ex = expanded ? spouses(x).filter((y) => !where[y] && !pp.includes(y)) : [];
               mem = j === 0 ? mem.concat(ex, [x]) : mem.concat([x], ex);
             });
             const pb = mk(mem, byId[pp[0]].g, outer[0], outer[1], "anc", m);
@@ -559,14 +589,14 @@
     }
     return c;
   };
-  const upCount = {};
-  PEOPLE.forEach((p) => chainOf(p.id).forEach((v) => (upCount[v] = (upCount[v] || 0) + 1)));
-  const CORE = () => new Set(PEOPLE.filter((p) => p.g <= 3).map((p) => p.id));
-  let EXP = CORE(),
+  const DIRECT = new Set(Object.keys(build(new Set(PEOPLE.map((p) => p.id)), false).where));
+  const CORE = () => new Set(matchMedia("(max-width: 620px)").matches ? [] : ["mariano", "sol"]);
+  let extended = false,
+    EXP = CORE(),
     LAY = null;
   const offOf = (b, i) => -b.w / 2 + NW / 2 + i * (NW + CG);
   function layoutTree() {
-    const L = build(EXP);
+    const L = build(EXP, extended);
     const { blocks, where } = L;
     const rows = {};
     blocks.forEach((b) => {
@@ -621,6 +651,17 @@
         for (let j = 0; j < s.n; j++, i++) row[i].x = s.v + o[i];
       });
     }
+    // Give collateral siblings their own slot. Stacking them all one slot
+    // from the same person forces entire branches apart on every iteration.
+    for (const row of Object.values(rows)) {
+      const span = row.reduce((s, b, i) => s + b.w + (i ? gapOf(row[i - 1], b) : 0), 0);
+      let x = 2000 - span / 2;
+      for (const [i, b] of row.entries()) {
+        if (i) x += gapOf(row[i - 1], b);
+        b.base = x + b.w / 2;
+        x += b.w;
+      }
+    }
     const target = (b) => {
       const ts = [];
       b.members.forEach((m, i) => {
@@ -637,7 +678,14 @@
         ts.push(kx - mo);
         ts.push(kx - mo);
       }
-      if (b.sibOf && where[b.sibOf]) ts.push(px(b.sibOf) + (b.key > where[b.sibOf].key ? 1 : -1) * (NW + CG));
+      if (b.sibOf && where[b.sibOf]) {
+        const relative = where[b.sibOf];
+        ts.push(relative.x + b.base - relative.base);
+      }
+      if (blocks.length > 8) {
+        const weight = 0.85;
+        return (ts.reduce((a, c) => a + c, 0) + weight * b.base) / (ts.length + weight);
+      }
       return ts.length ? ts.reduce((a, c) => a + c, 0) / ts.length : b.x;
     };
     for (let it = 0; it < 60; it++) {
@@ -666,7 +714,7 @@
       pos,
       gens,
       maxG,
-      w: maxX - minX + PADX + 80,
+      w: maxX - minX + PADX * 2,
       h: (maxG - 1) * ROWH + NH + PADY * 2,
       famMid: (k) => famMid(k) - minX + PADX,
     };
@@ -676,43 +724,52 @@
     tc = $("#tc"),
     tl = $("#tl"),
     nodeEls = {};
-  const shortD = (s) => {
-    if (!s) return "";
-    const m = String(s).match(/\d{2}\/\d{2}\/\d{4}/);
-    if (m) return m[0];
-    const y = String(s).match(/\d{4}/);
-    return y ? (/^c\.|aprox|antes|probab/i.test(s) ? "c. " : "") + y[0] : String(s).slice(0, 16);
-  };
+  const yearOf = (date) => (date ? String(date).match(/\d{4}/)?.[0] || "" : "");
   function nodeHTML(p) {
-    const by = shortD(p.born),
-      dd = shortD(p.died);
-    const has = hasParents(p.id) && LAY.pos[p.id] && ["root", "anc"].includes(LAY.pos[p.id].b.kind);
-    const tx = has
-      ? EXP.has(p.id)
-        ? '<button class="tgl on" data-tx="' + p.id + '" title="Ocultar sus antepasados">−</button>'
-        : '<button class="tgl" data-tx="' +
-          p.id +
-          '" title="Mostrar sus padres y antepasados">+' +
-          (upCount[p.id] || "") +
-          "</button>"
+    const birth = yearOf(p.born),
+      death = yearOf(p.died);
+    const label = birth
+      ? (/^c\.|aprox/i.test(p.born) ? "c. " : "") + birth + (death ? " – " + death : "")
+      : death
+        ? "† " + death
+        : "";
+    const canExpand = hasParents(p.id) && ["root", "anc"].includes(LAY.pos[p.id].b.kind);
+    const open = EXP.has(p.id);
+    const action = (open ? "Ocultar antepasados de " : "Mostrar antepasados de ") + esc(p.n);
+    const toggle = canExpand
+      ? '<button class="tgl" aria-expanded="' +
+        open +
+        '" aria-label="' +
+        action +
+        '" title="' +
+        action +
+        '" data-tx="' +
+        p.id +
+        '">' +
+        icon(open ? "minus" : "plus") +
+        "</button>"
       : "";
     return (
-      tx +
-      '<div class="tn-n">' +
+      '<button class="person-node" title="' +
       esc(p.n) +
-      '</div><div class="tn-y">' +
-      (by ? "✶ " + esc(by) : "") +
-      (dd ? " &nbsp;✝ " + esc(dd) : "") +
-      '</div><span class="badge ' +
+      '" aria-pressed="' +
+      (p.id === selected) +
+      '">' +
+      '<span class="tn-n">' +
+      esc(p.n) +
+      '</span><span class="tn-y">' +
+      (label ? esc(label) + "<i></i>" : "") +
+      '<span class="status ' +
       p.st +
       '">' +
       STATUS[p.st].n +
-      "</span>"
+      "</span></span></button>" +
+      toggle
     );
   }
   function paintTree() {
     if (!LAY) layoutTree();
-    const lin = focus ? lineage(focus) : null;
+    const lin = route ? new Set(route) : focus ? lineage(focus) : null;
     tc.style.width = LAY.w + "px";
     tc.style.height = LAY.h + "px";
     tl.setAttribute("width", LAY.w);
@@ -726,30 +783,21 @@
         el = document.createElement("div");
         el.className = "tnode";
         el.dataset.tn = id;
-        el.tabIndex = 0;
-        el.setAttribute("aria-label", p.n);
-        el.onkeydown = (e) => {
-          if (e.target === el && ["Enter", " "].includes(e.key)) {
-            e.preventDefault();
-            openPerson(id);
-          }
-        };
         const v = FULL.via[id] && nodeEls[FULL.via[id]];
         el.style.left = v ? v.style.left : pp.x + "px";
         el.style.top = v ? v.style.top : pp.y + "px";
         el.style.opacity = 0;
         tc.appendChild(el);
         nodeEls[id] = el;
-        el.getBoundingClientRect();
       }
       el.innerHTML = nodeHTML(p);
       el.style.setProperty("--c", BRANCHES[p.b].c);
       el.className =
         "tnode st-" +
         p.st +
-        (!passF(p) || (q && !hay(p).includes(q)) ? " dim" : "") +
+        (!passF(p) ? " dim" : "") +
         (lin ? (lin.has(id) ? " hl" : " dim") : "") +
-        (id === hiId ? " pulse" : "");
+        (id === selected ? " current" : "");
       el.style.left = pp.x + "px";
       el.style.top = pp.y + "px";
       el.style.opacity = "";
@@ -758,23 +806,11 @@
       if (!seen.has(id)) {
         const el = nodeEls[id];
         delete nodeEls[id];
-        el.style.opacity = 0;
-        setTimeout(() => el.remove(), 400);
+        el.remove();
       }
     });
     drawLinks(lin);
-    drawGenLabels();
     drawMini();
-  }
-  function drawGenLabels() {
-    $$(".tgen").forEach((e) => e.remove());
-    LAY.gens.forEach((g) => {
-      const d = document.createElement("div");
-      d.className = "tgen";
-      d.style.top = (LAY.maxG - g) * ROWH + PADY + NH / 2 - 26 + "px";
-      d.innerHTML = "<small>Gen</small><b>" + g + "</b><small>" + esc(genName(g)) + "</small>";
-      tc.appendChild(d);
-    });
   }
   function drawLinks(lin) {
     const P = LAY.pos,
@@ -902,320 +938,963 @@
       }
     });
     tl.innerHTML = h;
-    tl.classList.remove("show");
-    requestAnimationFrame(() => requestAnimationFrame(() => tl.classList.add("show")));
+    tl.querySelectorAll(".ring").forEach((r) => tl.append(r));
+    tl.classList.add("show");
   }
   /* --- pan / zoom --- */
+  // Tree navigation state. A history entry includes the frame as well as expanded branches.
+  const shell = $("#treewrap"),
+    explorer = $("#explorer"),
+    qres = $("#qres"),
+    input = $("#q");
+  const mobile = () => matchMedia("(max-width: 1040px)").matches;
+  const allIds = PEOPLE.map((p) => p.id);
+  const previous = [],
+    next = [];
+  let pendingFilter = false,
+    selected = null,
+    gen = null,
+    route = null,
+    viewInit = false,
+    framed = true,
+    overview = false;
+  const zoomLabel = $('[data-tc="actual"]');
+  function snapshot() {
+    return {
+      sheet: shell.classList.contains("sheet"),
+      selected,
+      gen,
+      focus,
+      extended,
+      framed,
+      overview,
+      route,
+      fBranch,
+      fStatus,
+      exp: [...EXP],
+      x: (tv.clientWidth / 2 - T.x) / T.s,
+      y: (tv.clientHeight / 2 - T.y) / T.s,
+      s: T.s,
+    };
+  }
+  function syncHistory() {
+    $('[data-tc="back"]').disabled = !previous.length;
+    $('[data-tc="forward"]').disabled = !next.length;
+  }
+  function save() {
+    previous.push(snapshot());
+    if (previous.length > 75) previous.shift();
+    next.length = 0;
+    syncHistory();
+  }
+  function restore(stack, other) {
+    if (!stack.length) return;
+    other.push(snapshot());
+    const item = stack.pop();
+    ({ selected, gen, focus, extended, framed, overview, route, fBranch, fStatus } = item);
+    EXP = new Set(item.exp);
+    clearSearch();
+    syncFilters();
+    shell.classList.remove("sheet");
+    rebuild();
+    shell.classList.toggle("sheet", item.sheet);
+    if (framed) fit(true);
+    else {
+      T = { x: tv.clientWidth / 2 - item.x * item.s, y: tv.clientHeight / 2 - item.y * item.s, s: item.s };
+      applyT(true);
+    }
+    syncHistory();
+  }
+  function syncFilters() {
+    $$(".fchip").forEach((b) => {
+      const on = b.dataset.b === fBranch || b.dataset.s === fStatus;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on);
+    });
+    $("#filterCount").textContent = Number(fBranch !== "all") + Number(fStatus !== "all") || "";
+    renderFocusBar();
+  }
+  function filterTree() {
+    syncFilters();
+    clearSearch();
+    if (view === "list") {
+      pendingFilter = true;
+      renderList();
+      return;
+    }
+    selected = gen = route = null;
+    focus = null;
+    const active = fBranch !== "all" || fStatus !== "all";
+    extended = active;
+    EXP = active ? new Set(allIds) : CORE();
+    rebuild();
+    const first = PEOPLE.find((p) => passF(p));
+    if (active && first) centerOn(first.id, 1, true);
+    else fit(true);
+    if (mobile()) shell.classList.toggle("sheet", active);
+  }
+  $("#clearFilter").onclick = () => {
+    if (view === "tree") save();
+    fStatus = fBranch = "all";
+    filterTree();
+  };
+  $("#closeFilter").onclick = () => setFilters(false);
+  function rebuild() {
+    layoutTree();
+    syncFilters();
+    paintTree();
+    renderExplorer();
+    $("#familyMode").setAttribute("aria-pressed", extended);
+  }
+  function resetTree() {
+    clearSearch();
+    setFilters(false);
+    fBranch = fStatus = "all";
+    focus = selected = gen = route = null;
+    extended = false;
+    EXP = CORE();
+    shell.classList.remove("sheet");
+    rebuild();
+    fit(true);
+  }
+  const generationCount = Math.max(...PEOPLE.map((p) => p.g));
+  function relevant() {
+    const line = focus ? lineage(focus) : null;
+    return PEOPLE.filter((p) => passF(p) && (!line || line.has(p.id)));
+  }
+  function peopleRows(ids, relation = "") {
+    return ids
+      .filter((id) => byId[id])
+      .map((id) => {
+        const p = byId[id];
+        const date = yearOf(p.born);
+        return (
+          '<button class="kin-row' +
+          (selected === id ? " chosen" : "") +
+          '" data-jump="' +
+          id +
+          '">' +
+          '<span class="dot" style="background:' +
+          BRANCHES[p.b].c +
+          '"></span><span>' +
+          esc(p.n) +
+          (relation ? "<small>" + relation + "</small>" : "") +
+          "</span><small>" +
+          esc(date) +
+          "</small>" +
+          icon("chevron-right") +
+          "</button>"
+        );
+      })
+      .join("");
+  }
+  function group(label, ids) {
+    if (!ids.length) return "";
+    return "<h4>" + label + "</h4>" + peopleRows(ids);
+  }
+  // Find a path through recorded relationships. A proposed sibling link stays explicitly tentative.
+  function pathToLea(start) {
+    const queue = [[start]],
+      seen = new Set([start]);
+    while (queue.length) {
+      const path = queue.shift(),
+        id = path.at(-1);
+      if (id === "lea") return path;
+      const neighbors = [
+        ...(kids[id] || []),
+        ...parentsAll(id),
+        ...spouses(id),
+        byId[id].sibOf,
+        ...(sibOfMap[id] || []),
+      ];
+      for (const k of neighbors)
+        if (k && byId[k] && !seen.has(k)) {
+          seen.add(k);
+          queue.push([...path, k]);
+        }
+    }
+    return [];
+  }
+  function relation(a, b) {
+    if (byId[a].sibOf === b || byId[b].sibOf === a) return "Posible vínculo entre hermanos";
+    if (spouses(a).includes(b)) return "Pareja";
+    const up = parentsAll(a).includes(b),
+      child = byId[up ? a : b];
+    return (
+      (up ? "Madre o padre" : "Hijo o hija") + (child.parQ || child.parAlt?.length ? " · por confirmar" : "")
+    );
+  }
+  function renderExplorer() {
+    const filtered = fBranch !== "all" || fStatus !== "all" || focus;
+    const data = relevant();
+    const person = byId[selected];
+
+    const close =
+      '<button class="dismiss" aria-label="Cerrar panel" data-action="dismiss">' + icon("x") + "</button>";
+    let html = "";
+    shell.classList.toggle("has-person", !!person);
+    shell.classList.toggle("has-route", !!route);
+    if (route) {
+      const step = route.indexOf(selected);
+      const controls =
+        '<div class="route-controls"><button class="round" data-jump="' +
+        (route[step - 1] || "") +
+        '" aria-label="Paso anterior" ' +
+        (step === 0 ? "disabled" : "") +
+        ">" +
+        icon("chevron-left") +
+        "</button>" +
+        '<button data-action="sheet"><small>Camino a Léa · ' +
+        (step + 1) +
+        " de " +
+        route.length +
+        "</small><b>" +
+        esc(person.n) +
+        "</b></button>" +
+        '<button class="round" data-jump="' +
+        (route[step + 1] || "") +
+        '" aria-label="Paso siguiente" ' +
+        (step === route.length - 1 ? "disabled" : "") +
+        ">" +
+        icon("chevron-right") +
+        "</button>" +
+        '<button data-action="return" aria-label="Salir del recorrido">' +
+        icon("x") +
+        "</button></div>";
+      html =
+        controls +
+        '<div class="explorer-heading"><button data-action="return">' +
+        icon("arrow-left") +
+        " Familia</button>" +
+        close +
+        '</div><div class="explorer-content"><h3>Camino a Léa</h3><p>Los vínculos siguen las fichas familiares. Revisá la evidencia de cada paso.</p>';
+      route.forEach((id, i) => {
+        const p = byId[id];
+        html +=
+          (i ? '<div class="step-label">' + icon("arrow-down") + relation(route[i - 1], id) + "</div>" : "") +
+          '<button data-jump="' +
+          id +
+          '" class="path-step' +
+          (selected === id ? " chosen" : "") +
+          '"><b>' +
+          esc(p.n) +
+          "</b><small>Generación " +
+          p.g +
+          " · " +
+          STATUS[p.st].n +
+          "</small></button>";
+      });
+      html +=
+        '</div><button class="profile-btn" data-person="' +
+        selected +
+        '">' +
+        icon("book-open") +
+        " Leer ficha de " +
+        esc(person.n.split(" ")[0]) +
+        "</button>";
+    } else if (person) {
+      const p = person;
+      html =
+        '<div class="explorer-heading"><button data-action="index">' +
+        icon("layers") +
+        " Generaciones</button>" +
+        close +
+        "</div>" +
+        '<div class="who"><button class="who-name" data-action="center" title="Centrar en esta persona"><small>Generación ' +
+        p.g +
+        " · " +
+        STATUS[p.st].n +
+        "</small><b>" +
+        esc(p.n) +
+        "</b></button>" +
+        '<button class="dismiss" aria-label="Cerrar selección" data-action="dismiss">' +
+        icon("x") +
+        "</button></div>" +
+        '<div class="person-tools"><button class="profile-btn" data-person="' +
+        p.id +
+        '">' +
+        icon("book-open") +
+        " Ver ficha</button>" +
+        '<button class="sheet-toggle" data-action="sheet">' +
+        icon("users-round") +
+        " Familia " +
+        icon("chevron-up") +
+        "</button>" +
+        '<button data-action="line" aria-pressed="' +
+        (focus === p.id) +
+        '" title="Resaltar línea directa">' +
+        icon("network") +
+        " " +
+        (focus === p.id ? "Quitar línea" : "Ver línea") +
+        "</button></div>" +
+        '<div class="explorer-content">' +
+        (p.id !== "lea"
+          ? '<button class="trace" data-action="path">' +
+            icon("waypoints") +
+            " Camino a Léa " +
+            icon("chevron-right") +
+            "</button>"
+          : "") +
+        group(p.parQ ? "Padres por confirmar" : "Padres", p.par) +
+        group("Posibles padres", p.parAlt || []) +
+        group("Pareja", spouses(p.id)) +
+        group("Hijos", kids[p.id] || []) +
+        group("Hermanos", siblings(p.id)) +
+        group("Posibles hermanos", [p.sibOf, ...(sibOfMap[p.id] || [])].filter(Boolean)) +
+        "</div>";
+    } else if (gen !== null) {
+      html =
+        '<div class="explorer-heading"><button data-action="index">' +
+        icon("arrow-left") +
+        " Generaciones</button>" +
+        close +
+        "</div>" +
+        '<div class="explorer-content"><h3>Generación ' +
+        gen +
+        "</h3><p>" +
+        esc(genName(gen)) +
+        "</p>" +
+        peopleRows(data.filter((p) => p.g === gen).map((p) => p.id)) +
+        "</div>";
+    } else {
+      html =
+        '<div class="explorer-heading"><h3>' +
+        (filtered ? "Resultados" : "Generaciones") +
+        "</h3><span>" +
+        data.length +
+        " personas</span>" +
+        close +
+        "</div>" +
+        '<div class="explorer-content">';
+      if (filtered)
+        html += '<button class="reset-results" data-action="clear">Quitar filtros ' + icon("x") + "</button>";
+      if (!data.length) html += "<p>No hay coincidencias. Probá con otra rama o nivel de evidencia.</p>";
+      if (filtered && data.length <= 40) html += peopleRows(data.map((p) => p.id));
+      else
+        for (let g = 1; g <= generationCount; g++) {
+          const members = data.filter((p) => p.g === g);
+          if (!members.length) continue;
+          html +=
+            '<button class="generation-row" data-gen="' +
+            g +
+            '"><span>' +
+            String(g).padStart(2, "0") +
+            "</span><b>" +
+            esc(genName(g)) +
+            "</b><small>" +
+            members.length +
+            "</small>" +
+            icon("chevron-right") +
+            "</button>";
+        }
+      html += "</div>";
+    }
+    explorer.innerHTML = html;
+    if (person) shell.classList.remove("sheet");
+    if (route) scrollRoute();
+    $("#treeStatus").textContent = person
+      ? person.n + ", generación " + person.g
+      : Object.keys(LAY.pos).length + " personas en el árbol";
+  }
+  function reveal(id, { history = true, line = false, keepRoute = false } = {}) {
+    if (!byId[id]) return;
+    if (history) save();
+    clearSearch();
+    setFilters(false);
+    if (!keepRoute) route = null;
+    if (!passF(byId[id]) || line || keepRoute) fBranch = fStatus = "all";
+    if (line) focus = id;
+    else if (focus && !lineage(focus).has(id)) focus = null;
+    selected = id;
+    gen = null;
+    const ids = line ? [...lineage(id)] : route || [id];
+    for (const k of ids) {
+      if (!DIRECT.has(k)) extended = true;
+      chainOf(k).forEach((v) => EXP.add(v));
+    }
+    if (hasParents(id) && ["anc", "root"].includes(FULL.where[id]?.kind)) EXP.add(id);
+    rebuild();
+    centerOn(id, null, true);
+  }
+  function scrollRoute() {
+    const item = explorer.querySelector(".path-step.chosen"),
+      content = explorer.querySelector(".explorer-content");
+    if (item)
+      content.scrollTop = Math.max(
+        0,
+        item.offsetTop - content.offsetTop - content.clientHeight / 2 + item.clientHeight / 2,
+      );
+  }
+  function showIndex() {
+    gen = selected = route = null;
+    renderExplorer();
+    paintTree();
+    shell.classList.toggle("sheet", mobile());
+    applyT(false);
+  }
+  explorer.onclick = (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.gen) {
+      save();
+      gen = Number(b.dataset.gen);
+      renderExplorer();
+      const p = relevant().find((p) => p.g === gen);
+      if (!p) return;
+      if (!DIRECT.has(p.id)) extended = true;
+      chainOf(p.id).forEach((v) => EXP.add(v));
+      rebuild();
+      centerOn(p.id, 1, true);
+      return;
+    }
+    if (b.dataset.jump) {
+      reveal(b.dataset.jump, { keepRoute: !!route });
+      return;
+    }
+    const act = b.dataset.action;
+    if (!act) return;
+    if (act === "sheet") {
+      shell.classList.toggle("sheet");
+      if (route) scrollRoute();
+      return;
+    }
+    if (act === "center") {
+      shell.classList.remove("sheet");
+      centerOn(selected, null, true);
+      return;
+    }
+    if (act === "clear") {
+      $("#clearFilter").click();
+      return;
+    }
+    if (act === "line") {
+      if (focus !== selected) reveal(selected, { line: true });
+      else {
+        save();
+        focus = null;
+        renderAll();
+      }
+      return;
+    }
+    if (act === "path") {
+      save();
+      route = pathToLea(selected);
+      focus = null;
+      reveal(selected, { history: false, keepRoute: true });
+      if (!mobile()) scrollRoute();
+      return;
+    }
+    if (act === "return") {
+      save();
+      route = null;
+      renderExplorer();
+      paintTree();
+      centerOn(selected, null, true);
+      return;
+    }
+    if (route && act === "dismiss" && mobile()) {
+      shell.classList.remove("sheet");
+      return;
+    }
+    if (act === "index" || act === "dismiss") {
+      if (selected || gen) save();
+      showIndex();
+      if (act === "dismiss") shell.classList.remove("sheet");
+    }
+  };
+  function setWide(on) {
+    $("#arbol").classList.toggle("wide", on);
+    $("#wide").innerHTML = icon(on ? "shrink" : "expand");
+    $("#wide").setAttribute("aria-pressed", on);
+    $("#wide").title = on ? "Salir de pantalla completa" : "Pantalla completa";
+    $("#wide").setAttribute("aria-label", $("#wide").title);
+  }
+  $("#wide").onclick = () => setWide(!$("#arbol").classList.contains("wide"));
+  $("#familyMode").onclick = () => {
+    save();
+    extended = !extended;
+    if (!extended) {
+      if (!DIRECT.has(selected)) selected = null;
+      focus = route = null;
+    }
+    rebuild();
+    if (selected) centerOn(selected, null, true);
+    else if (extended && mobile() && EXP.size === 0) {
+      EXP = new Set(["mariano", "sol"]);
+      rebuild();
+      centerOn("mariano", 0.82, true);
+    } else fit(true);
+  };
   let T = { x: 0, y: 0, s: 1 };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  function frameScale() {
+    return Math.min(
+      (tv.clientWidth - 28) / (LAY.w - 2 * PADX),
+      (tv.clientHeight - 60) / (LAY.h - 2 * PADY),
+      1.15,
+    );
+  }
   function applyT(anim) {
+    const w = tv.clientWidth,
+      h = tv.clientHeight;
+    if (!w || !h) return;
+    prevW = w;
+    prevH = h;
+    const padX = Math.min(105, w * 0.29),
+      padY = Math.min(75, h * 0.24);
+    T.x = clamp(T.x, padX - (LAY.w - PADX) * T.s, w - padX - PADX * T.s);
+    T.y = clamp(T.y, padY - (LAY.h - PADY) * T.s, h - padY - PADY * T.s);
     tc.classList.toggle("anim", !!anim);
     tc.style.transform = "translate(" + T.x + "px," + T.y + "px) scale(" + T.s + ")";
+    zoomLabel.textContent = Math.round(T.s * 100) + " %";
+    overview = T.s < 0.53;
+    tv.classList.toggle("overview", overview);
+    tv.classList.toggle("tiny", T.s < 0.29);
+    tv.classList.toggle("compact", T.s < 0.87);
+    tv.classList.toggle("start", !selected && !gen && EXP.size === 0 && framed && mobile());
+    $("#mapHint").hidden = !overview;
+    $('[data-tc="in"]').disabled = T.s >= 2.2;
+    $('[data-tc="out"]').disabled = T.s <= Math.min(0.4, frameScale()) + 0.001;
     drawMini();
   }
-  function zoomAt(mx, my, k, anim) {
-    const ns = clamp(T.s * k, 0.015, 2.2),
-      kk = ns / T.s;
-    T.x = mx - (mx - T.x) * kk;
-    T.y = my - (my - T.y) * kk;
-    T.s = ns;
+  function goToPoint(x, y, s, anim = true) {
+    framed = false;
+    T = { x: tv.clientWidth / 2 - x * s, y: tv.clientHeight / 2 - y * s, s };
+    applyT(anim);
+  }
+  function zoomAt(mx, my, k, anim, dx = 0, dy = 0) {
+    const s = clamp(T.s * k, Math.min(0.4, frameScale()), 2.2),
+      ratio = s / T.s;
+    framed = false;
+    T.x = mx - (mx - T.x) * ratio + dx;
+    T.y = my - (my - T.y) * ratio + dy;
+    T.s = s;
     applyT(anim);
   }
   function fit(anim) {
-    if (!LAY) return;
-    const W = tv.clientWidth,
-      H = tv.clientHeight;
-    const s = clamp(Math.min(W / (LAY.w + 40), H / (LAY.h + 40)), 0.015, 1.1);
-    T = { s, x: (W - LAY.w * s) / 2, y: (H - LAY.h * s) / 2 };
+    if (!tv.clientWidth) return;
+    framed = true;
+    T.s = Math.max(0.01, frameScale());
+    T.x = (tv.clientWidth - LAY.w * T.s) / 2;
+    T.y = (tv.clientHeight - LAY.h * T.s) / 2;
     applyT(anim);
   }
   function centerOn(id, s, anim) {
-    const p = LAY && LAY.pos[id];
+    const p = LAY.pos[id];
     if (!p) return;
-    const W = tv.clientWidth,
-      H = tv.clientHeight;
-    T.s = s || Math.max(T.s, W < 600 ? 0.75 : 0.95);
-    T.x = W / 2 - (p.x + NW / 2) * T.s;
-    T.y = H / 2 - (p.y + NH / 2) * T.s;
-    applyT(anim);
+    const scale = s || clamp(T.s, 1, 1.3);
+    const padding = Math.max(0, Math.min(85, tv.clientHeight / 2 - (NH / 2 + 46) * scale));
+    const offset = p.b.g === LAY.maxG ? padding : p.b.g === 1 ? -padding : 0;
+    goToPoint(p.x + NW / 2, p.y + NH / 2 + offset / scale, scale, anim);
   }
+  function inspectAt(e) {
+    const r = tv.getBoundingClientRect();
+    const x = (e.clientX - r.left - T.x) / T.s,
+      y = (e.clientY - r.top - T.y) / T.s;
+    const near = closestTo(x, y);
+    save();
+    centerOn(near, 1, true);
+  }
+  function closestTo(x, y) {
+    let best = Infinity,
+      near;
+    for (const [id, p] of Object.entries(LAY.pos)) {
+      const d = (p.x + NW / 2 - x) ** 2 + (p.y + NH / 2 - y) ** 2;
+      if (d < best) {
+        best = d;
+        near = id;
+      }
+    }
+    return near;
+  }
+  function settle() {
+    // Pull the closest family back into reach after a long drag across empty space.
+    const w = tv.clientWidth,
+      h = tv.clientHeight;
+    if (
+      !w ||
+      Object.values(LAY.pos).some(
+        (p) =>
+          T.x + (p.x + NW) * T.s > 28 &&
+          T.x + p.x * T.s < w - 28 &&
+          T.y + (p.y + NH) * T.s > 24 &&
+          T.y + p.y * T.s < h - 24,
+      )
+    )
+      return;
+    centerOn(closestTo((w / 2 - T.x) / T.s, (h / 2 - T.y) / T.s), T.s, true);
+  }
+  let wheelTimer;
   tv.addEventListener(
     "wheel",
     (e) => {
       const r = tv.getBoundingClientRect();
-      if (!e.ctrlKey && !e.metaKey && (r.bottom > innerHeight + 5 || r.top < 65)) return;
+      if (
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !$("#arbol").classList.contains("wide") &&
+        (r.bottom > innerHeight + 4 || r.top < 60)
+      )
+        return;
       e.preventDefault();
-      zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.0016));
+      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? tv.clientHeight : 1;
+      if (e.ctrlKey || e.metaKey || e.deltaMode || (Math.abs(e.deltaY) >= 80 && e.deltaX === 0))
+        zoomAt(
+          e.clientX - r.left,
+          e.clientY - r.top,
+          Math.exp(-e.deltaY * unit * (e.ctrlKey ? 0.008 : 0.002)),
+        );
+      else {
+        T.x -= e.deltaX;
+        T.y -= e.deltaY;
+        framed = false;
+        applyT(false);
+      }
+      clearTimeout(wheelTimer);
+      wheelTimer = setTimeout(settle, 200);
     },
     { passive: false },
   );
   const ptr = new Map();
   let moved = false,
-    pinch = null,
-    panStart = null;
+    origin;
+  const gesture = () => {
+    const [a, b] = [...ptr.values()];
+    return b
+      ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) }
+      : { ...a, d: 0 };
+  };
   tv.addEventListener("pointerdown", (e) => {
-    if (e.target.closest(".tgl,.mini,.tctrl")) return;
-    ptr.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    moved = false;
-    panStart = { x: e.clientX, y: e.clientY, tx: T.x, ty: T.y };
-    if (ptr.size === 2) {
-      const [a, b] = [...ptr.values()];
-      pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), s: T.s };
+    if (e.button !== 0 || e.target.closest(".tgl,.mini") || ptr.size >= 2) return;
+    if (!ptr.size) {
+      moved = false;
+      origin = { x: e.clientX, y: e.clientY };
     }
-    tv.classList.add("grab");
+    ptr.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ptr.size === 2) moved = true;
   });
   window.addEventListener("pointermove", (e) => {
     if (!ptr.has(e.pointerId)) return;
+    if (!moved && Math.hypot(e.clientX - origin.x, e.clientY - origin.y) < 5) return;
+    const a = gesture();
+    moved = true;
+    tv.classList.add("grab");
     ptr.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (ptr.size === 2 && pinch) {
-      const [a, b] = [...ptr.values()];
-      const d = Math.hypot(a.x - b.x, a.y - b.y);
-      const r = tv.getBoundingClientRect();
-      zoomAt((a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top, (pinch.s * d) / pinch.d / T.s);
-      moved = true;
-      return;
-    }
-    const dx = e.clientX - panStart.x,
-      dy = e.clientY - panStart.y;
-    if (Math.abs(dx) + Math.abs(dy) > 5) moved = true;
-    if (moved) {
-      T.x = panStart.tx + dx;
-      T.y = panStart.ty + dy;
-      applyT(false);
-    }
+    const b = gesture(),
+      r = tv.getBoundingClientRect();
+    zoomAt(a.x - r.left, a.y - r.top, a.d && b.d ? b.d / a.d : 1, false, b.x - a.x, b.y - a.y);
   });
-  const endPtr = (e) => {
-    if (!ptr.has(e.pointerId)) return;
-    ptr.delete(e.pointerId);
-    if (ptr.size < 2) pinch = null;
-    if (ptr.size === 1) {
-      const v = [...ptr.values()][0];
-      panStart = { x: v.x, y: v.y, tx: T.x, ty: T.y };
+  function endPtr(e) {
+    if (ptr.delete(e.pointerId) && !ptr.size) {
+      tv.classList.remove("grab");
+      if (moved) settle();
     }
-    if (!ptr.size) tv.classList.remove("grab");
-  };
+  }
   window.addEventListener("pointerup", endPtr);
   window.addEventListener("pointercancel", endPtr);
-  tc.addEventListener("click", (e) => {
-    const tx = e.target.closest("[data-tx]");
-    if (tx) {
-      e.stopPropagation();
-      toggleExp(tx.dataset.tx);
+  tv.addEventListener("click", (e) => {
+    if (e.target.closest(".mini")) return;
+    const toggle = e.target.closest("[data-tx]");
+    if (toggle) {
+      toggleExp(toggle.dataset.tx);
       return;
     }
-    if (moved) return;
+    if (moved && e.detail) return;
+    if (overview && e.detail) {
+      inspectAt(e);
+      return;
+    }
     const n = e.target.closest("[data-tn]");
-    if (n) openPerson(n.dataset.tn);
+    if (n) {
+      const id = n.dataset.tn;
+      if (id === selected) openPerson(id);
+      else reveal(id, { keepRoute: !!route?.includes(id) });
+    } else if (selected || shell.classList.contains("sheet")) {
+      if (selected) save();
+      showIndex();
+      shell.classList.remove("sheet");
+    }
   });
-  function relayout(keep) {
-    const before = keep && LAY && LAY.pos[keep] ? { x: LAY.pos[keep].x, y: LAY.pos[keep].y } : null;
-    layoutTree();
-    if (before && LAY.pos[keep]) {
-      T.x -= (LAY.pos[keep].x - before.x) * T.s;
-      T.y -= (LAY.pos[keep].y - before.y) * T.s;
+  tv.addEventListener("keydown", (e) => {
+    const steps = { ArrowLeft: [90, 0], ArrowRight: [-90, 0], ArrowUp: [0, 90], ArrowDown: [0, -90] };
+    if (steps[e.key]) {
+      const [dx, dy] = steps[e.key];
+      T.x += dx;
+      T.y += dy;
+      framed = false;
+      applyT(false);
+      clearTimeout(wheelTimer);
+      wheelTimer = setTimeout(settle, 250);
+    } else if (["+", "=", "-", "0", "Home"].includes(e.key)) {
+      control(e.key === "Home" ? "core" : e.key === "0" ? "fit" : e.key === "-" ? "out" : "in");
+    } else return;
+    e.preventDefault();
+  });
+  tv.addEventListener("focusin", (e) => {
+    const id = e.target.closest("[data-tn]")?.dataset.tn;
+    if (!id || !LAY.pos[id] || !e.target.matches(":focus-visible")) return;
+    const r = nodeEls[id].getBoundingClientRect(),
+      v = tv.getBoundingClientRect();
+    if (overview || r.left < v.left || r.right > v.right || r.top < v.top + 15 || r.bottom > v.bottom)
+      centerOn(id, null, false);
+  });
+  function toggleExp(id) {
+    save();
+    const growing = !EXP.has(id);
+    if (growing) EXP.add(id);
+    else for (const key of [...EXP]) if (key === id || chainOf(key).includes(id)) EXP.delete(key);
+    if (!growing && selected && chainOf(selected).includes(id)) selected = id;
+    if (!growing) {
+      route = null;
+      focus = null;
+    }
+    const anchor = LAY.pos[id];
+    const old = { x: T.x + (anchor.x + NW / 2) * T.s, y: T.y + (anchor.y + NH / 2) * T.s };
+    rebuild();
+    const parentPositions = parentsAll(id)
+      .map((k) => LAY.pos[k])
+      .filter(Boolean);
+    if (growing && parentPositions.length) {
+      const family = [LAY.pos[id], ...parentPositions];
+      const x = Math.min(...family.map((p) => p.x)),
+        right = Math.max(...family.map((p) => p.x)) + NW;
+      const top = Math.min(...family.map((p) => p.y)),
+        bottom = LAY.pos[id].y + NH;
+      const s = clamp(
+        Math.min((tv.clientWidth - 32) / (right - x), (tv.clientHeight - 70) / (bottom - top)),
+        0.7,
+        1.1,
+      );
+      goToPoint((x + right) / 2, (top + bottom) / 2, s);
+    } else {
+      T.x = old.x - (LAY.pos[id].x + NW / 2) * T.s;
+      T.y = old.y - (LAY.pos[id].y + NH / 2) * T.s;
+      framed = false;
       applyT(true);
     }
-    paintTree();
   }
-  function toggleExp(id) {
-    if (EXP.has(id)) {
-      // colapsar: quitar también a sus antepasados
-      const drop = new Set([id]);
-      PEOPLE.forEach((p) => {
-        if (chainOf(p.id).includes(id)) drop.add(p.id);
-      });
-      drop.forEach((x) => EXP.delete(x));
-    } else EXP.add(id);
-    relayout(id);
-  }
-  /* minimapa */
+  // Only redraw the overview's viewport while panning; the underlying nodes stay put.
   const mini = $("#mini");
+  let miniLayout, miniSelected;
   function drawMini() {
-    if (!LAY || !mini) return;
-    const MW = mini.clientWidth || 180,
-      MH = mini.clientHeight || 110;
-    const k = Math.min(MW / LAY.w, MH / LAY.h);
-    const ox = (MW - LAY.w * k) / 2,
-      oy = (MH - LAY.h * k) / 2;
-    let h = "";
-    Object.entries(LAY.pos).forEach(([id, p]) => {
-      h +=
-        '<rect x="' +
-        (ox + p.x * k) +
-        '" y="' +
-        (oy + p.y * k) +
-        '" width="' +
-        Math.max(2, NW * k) +
+    if (!LAY || !tv.clientWidth) return;
+    mini.hidden = overview || T.s <= frameScale() + 0.01 || tv.clientWidth < 590 || tv.clientHeight < 320;
+    if (mini.hidden) return;
+    const w = mini.clientWidth,
+      h = mini.clientHeight;
+    const k = Math.min(w / LAY.w, h / LAY.h),
+      ox = (w - LAY.w * k) / 2,
+      oy = (h - LAY.h * k) / 2;
+    if (LAY !== miniLayout || selected !== miniSelected || mini._m?.w !== w) {
+      miniLayout = LAY;
+      miniSelected = selected;
+      mini.innerHTML =
+        '<svg width="' +
+        w +
         '" height="' +
-        Math.max(2, NH * k) +
-        '" fill="' +
-        BRANCHES[byId[id].b].c +
-        '"/>';
-    });
-    const W = tv.clientWidth,
-      H = tv.clientHeight;
-    h +=
-      '<rect class="vp" x="' +
-      (ox + (-T.x / T.s) * k) +
-      '" y="' +
-      (oy + (-T.y / T.s) * k) +
-      '" width="' +
-      (W / T.s) * k +
-      '" height="' +
-      (H / T.s) * k +
-      '"/>';
-    mini.innerHTML = '<svg width="' + MW + '" height="' + MH + '">' + h + "</svg>";
-    mini._m = { k, ox, oy };
+        h +
+        '">' +
+        Object.entries(LAY.pos)
+          .map(
+            ([id, p]) =>
+              '<rect x="' +
+              (ox + p.x * k) +
+              '" y="' +
+              (oy + p.y * k) +
+              '" width="' +
+              Math.max(2, NW * k) +
+              '" height="' +
+              Math.max(2, NH * k) +
+              '" fill="' +
+              (id === selected ? "#102921" : BRANCHES[byId[id].b].c) +
+              '"/>',
+          )
+          .join("") +
+        '<rect class="vp"/></svg>';
+      mini._m = { k, ox, oy, w };
+    }
+    const vp = mini.querySelector(".vp");
+    for (const [a, v] of Object.entries({
+      x: ox - (T.x * k) / T.s,
+      y: oy - (T.y * k) / T.s,
+      width: (tv.clientWidth * k) / T.s,
+      height: (tv.clientHeight * k) / T.s,
+    }))
+      vp.setAttribute(a, v);
   }
-  mini.addEventListener("click", (e) => {
+  function miniPan(e) {
     const r = mini.getBoundingClientRect(),
       m = mini._m;
-    if (!m) return;
-    const x = (e.clientX - r.left - m.ox) / m.k,
-      y = (e.clientY - r.top - m.oy) / m.k;
-    T.x = tv.clientWidth / 2 - x * T.s;
-    T.y = tv.clientHeight / 2 - y * T.s;
-    applyT(true);
-  });
-  /* controles */
-  $("#tctrl").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-tc]");
-    if (!b) return;
-    const a = b.dataset.tc,
-      W = tv.clientWidth,
-      H = tv.clientHeight;
-    if (a === "in") zoomAt(W / 2, H / 2, 1.25, true);
-    else if (a === "out") zoomAt(W / 2, H / 2, 0.8, true);
-    else if (a === "fit") fit(true);
-    else if (a === "elo") centerOn("eloisa", null, true);
-    else if (a === "all") {
-      EXP = new Set(PEOPLE.map((p) => p.id));
-      layoutTree();
-      paintTree();
-      fit(true);
-    } else if (a === "core") {
-      EXP = CORE();
-      focus = null;
-      renderFocusBar();
-      layoutTree();
-      paintTree();
-      homeView(true);
-    }
-  });
-  /* búsqueda */
-  let hiId = null;
-  const qres = $("#qres");
-  function reveal(id) {
-    chainOf(id).forEach((v) => EXP.add(v));
-    layoutTree();
-    hiId = id;
-    paintTree();
-    setTimeout(() => centerOn(id, null, true), 60);
-    setTimeout(() => {
-      hiId = null;
-      const el = nodeEls[id];
-      if (el) el.classList.remove("pulse");
-    }, 4200);
+    goToPoint((e.clientX - r.left - m.ox) / m.k, (e.clientY - r.top - m.oy) / m.k, T.s, false);
   }
-  $("#q").addEventListener("input", (e) => {
-    q = norm(e.target.value.trim());
-    const hits = q ? PEOPLE.filter((p) => hay(p).includes(q)).slice(0, 8) : [];
-    qres.innerHTML = hits
-      .map(
-        (p) =>
-          '<button data-qr="' +
-          p.id +
-          '"><span class="dot" style="background:' +
-          BRANCHES[p.b].c +
-          '"></span><b>' +
-          esc(p.n) +
-          "</b> <small>Gen " +
-          p.g +
-          (p.born ? " · " + esc(shortD(p.born)) : "") +
-          "</small></button>",
-      )
-      .join("");
-    if (q && !hits.length) qres.textContent = "Sin resultados";
-    qres.hidden = !q;
-    renderAll();
+  mini.onpointerdown = (e) => {
+    mini.setPointerCapture(e.pointerId);
+    miniPan(e);
+  };
+  mini.onpointermove = (e) => {
+    if (mini.hasPointerCapture(e.pointerId)) miniPan(e);
+  };
+  mini.onpointerup = settle;
+  function control(act) {
+    const x = tv.clientWidth / 2,
+      y = tv.clientHeight / 2;
+    if (act === "back") return restore(previous, next);
+    if (act === "forward") return restore(next, previous);
+    if (["in", "out", "actual"].includes(act)) {
+      zoomAt(x, y, act === "in" ? 1.24 : act === "out" ? 1 / 1.24 : 1 / T.s, true);
+      settle();
+      return;
+    }
+    save();
+    if (act === "fit") fit(true);
+    if (act === "core") resetTree();
+    if (act === "index") {
+      if (mobile() && shell.classList.contains("sheet") && !selected && gen === null)
+        shell.classList.remove("sheet");
+      else showIndex();
+    }
+    if (act === "all") {
+      clearSearch();
+      extended = true;
+      EXP = new Set(allIds);
+      focus = route = gen = selected = null;
+      fBranch = fStatus = "all";
+      shell.classList.remove("sheet");
+      rebuild();
+      fit(true);
+    }
+  }
+  $(".canvas").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-tc]");
+    if (b) control(b.dataset.tc);
   });
-  qres.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-qr]");
-    if (!b) return;
+  // Find people by full names, nicknames, or combinations of place and year.
+  let choice = -1;
+  function hideHits() {
     qres.hidden = true;
-    const id = b.dataset.qr;
-    $("#q").value = "";
-    q = "";
-    if (view !== "tree") $('[data-view="tree"]').click();
-    reveal(id);
+    input.setAttribute("aria-expanded", "false");
+    input.removeAttribute("aria-activedescendant");
+    choice = -1;
+  }
+  function clearSearch() {
+    q = input.value = "";
+    hideHits();
+  }
+  function filterHits() {
+    q = norm(input.value.trim());
+    hideHits();
+    if (view === "list") {
+      renderList();
+      return;
+    }
+    if (!q) return;
+    const hits = PEOPLE.filter(matches).sort((a, b) => rank(b) - rank(a));
+    qres.innerHTML =
+      hits
+        .map(
+          (p, i) =>
+            '<button role="option" aria-selected="false" id="hit-' +
+            i +
+            '" data-qr="' +
+            p.id +
+            '"><span class="dot" style="background:' +
+            BRANCHES[p.b].c +
+            '"></span><span>' +
+            esc(p.n) +
+            "</span><small>Gen. " +
+            p.g +
+            (p.born ? " · " + esc(yearOf(p.born)) : "") +
+            "</small></button>",
+        )
+        .join("") || "<p>Sin resultados. Probá con otro nombre, lugar o año.</p>";
+    qres.hidden = false;
+    input.setAttribute("aria-expanded", "true");
+    qres.scrollTop = 0;
+  }
+  function chooseHit(b) {
+    if (!b) return;
+    input.blur();
+    reveal(b.dataset.qr);
+  }
+  input.addEventListener("input", filterHits);
+  input.addEventListener("focus", filterHits);
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      clearSearch();
+      if (view === "list") renderList();
+      return;
+    }
+    if (qres.hidden) return;
+    const opts = $$("#qres button");
+    if (e.key === "Enter") {
+      e.preventDefault();
+      chooseHit(opts[Math.max(choice, 0)]);
+      return;
+    }
+    if (!opts.length || !["ArrowUp", "ArrowDown"].includes(e.key)) return;
+    e.preventDefault();
+    choice =
+      choice < 0
+        ? e.key === "ArrowUp"
+          ? opts.length - 1
+          : 0
+        : (choice + (e.key === "ArrowUp" ? -1 : 1) + opts.length) % opts.length;
+    opts.forEach((b, i) => b.setAttribute("aria-selected", choice === i));
+    input.setAttribute("aria-activedescendant", opts[choice].id);
+    opts[choice].scrollIntoView({ block: "nearest" });
   });
+  qres.onclick = (e) => chooseHit(e.target.closest("[data-qr]"));
   document.addEventListener("click", (e) => {
-    if (!e.target.closest(".sbox")) qres.hidden = true;
+    if (!e.target.closest(".sbox")) hideHits();
+    if (!e.target.closest("#filters,#filter")) setFilters(false);
   });
-  window.addEventListener("resize", () => drawMini());
   function showInTree(id, withLine) {
     go("arbol");
     if (view !== "tree") $('[data-view="tree"]').click();
-    q = "";
-    $("#q").value = "";
-    fBranch = fStatus = "all";
-    $("#filter span").textContent = "";
-    $$(".fchip").forEach((b) => b.classList.toggle("on", b.dataset.b === "all" || b.dataset.s === "all"));
-    focus = null;
-    renderFocusBar();
-    if (withLine) {
-      focus = id;
-      lineage(id).forEach((x) => chainOf(x).forEach((v) => EXP.add(v)));
-      lineage(id).forEach((x) => EXP.add(x));
-      renderFocusBar();
-    }
-    setTimeout(() => {
-      reveal(id);
-      tv.scrollIntoView({ block: "center" });
-    }, 80);
+    initView();
+    reveal(id, { line: withLine });
   }
-  layoutTree();
-  paintTree();
-  let viewInit = false;
-  const initView = () => {
+  function initView() {
     if (viewInit || !tv.clientWidth) return;
     viewInit = true;
-    homeView(false);
-  };
-  function homeView(anim) {
+    rebuild();
     fit(false);
-    if (T.s < 0.75) {
-      const p = LAY.pos.eloisa;
-      T.s = tv.clientWidth < 600 ? 0.73 : 0.86;
-      T.x = tv.clientWidth / 2 - ((p.x + LAY.pos.lea.x + NW) / 2) * T.s;
-      T.y = tv.clientHeight - (p.y + NH) * T.s - (tv.clientWidth < 600 ? 40 : 64);
-    }
-    applyT(anim);
   }
-  let previousWidth = 0,
-    previousHeight = 0;
+  let prevW = 0,
+    prevH = 0;
   new ResizeObserver(() => {
-    if (!tv.clientWidth) return;
-    if (viewInit && previousWidth) {
-      T.x += (tv.clientWidth - previousWidth) / 2;
-      T.y += (tv.clientHeight - previousHeight) / 2;
+    const w = tv.clientWidth,
+      h = tv.clientHeight;
+    if (!w || !h) return;
+    if (!viewInit) initView();
+    else if (framed) fit(false);
+    else if (prevW) {
+      T.x += (w - prevW) / 2;
+      T.y += (h - prevH) / 2;
       applyT(false);
     }
-    previousWidth = tv.clientWidth;
-    previousHeight = tv.clientHeight;
-    initView();
-    drawMini();
+    prevW = w;
+    prevH = h;
   }).observe(tv);
-
+  rebuild();
   /* ---------- Drawer ---------- */
-  let beforePerson, beforeDoc;
+  let beforePerson,
+    beforeDoc,
+    profileTrail = [],
+    currentProfile;
   const drawer = $("#drawer"),
     scrim = $("#scrim");
   function openPerson(id) {
     const p = byId[id];
     if (!p) return;
     const br = BRANCHES[p.b];
-    if (!drawer.classList.contains("on")) beforePerson = document.activeElement;
+    if (!drawer.classList.contains("on")) {
+      beforePerson = document.activeElement;
+      profileTrail = [];
+    } else if (currentProfile !== id)
+      profileTrail.push({ id: currentProfile, offset: $("#dbody").scrollTop });
+    currentProfile = id;
     atlas.pause();
     drawer.style.setProperty("--c", br.c);
     $("#dhead").innerHTML =
@@ -1236,6 +1915,15 @@
       ';color:#fff">' +
       esc(br.n) +
       "</span></div>";
+    if (profileTrail.length)
+      $("#dhead").insertAdjacentHTML(
+        "afterbegin",
+        '<button id="profileBack">' +
+          icon("arrow-left") +
+          " " +
+          esc(byId[profileTrail.at(-1).id].n) +
+          "</button>",
+      );
     const meta = [
       ["Nació", p.born],
       ["Lugar", p.bp],
@@ -1327,15 +2015,17 @@
         '<h4>Misterios abiertos — ¿qué falta descubrir?</h4><ul class="facts mys">' +
         mys.map((m) => "<li>" + esc(m) + "</li>").join("") +
         "</ul>";
-    h +=
-      '<div style="margin-top:22px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn gold" data-showtree="' +
+    const quickLinks =
+      '<div class="quick-links" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn gold" data-showtree="' +
       id +
       '">' +
       icon("network") +
       ' Ver en el árbol</button><button class="btn" data-focus="' +
       id +
       '">✦ Resaltar su línea</button></div>';
-    $("#dbody").innerHTML = h;
+    $("#dbody").innerHTML = quickLinks + h;
+
+    $("#dhead").scrollTop = 0;
     $("#dbody").scrollTop = 0;
     drawer.classList.add("on");
     scrim.classList.add("on");
@@ -1355,6 +2045,13 @@
   }
   scrim.addEventListener("click", closeDrawer);
   document.addEventListener("click", (e) => {
+    if (e.target.closest("#profileBack")) {
+      const prev = profileTrail.pop();
+      currentProfile = prev.id;
+      openPerson(prev.id);
+      $("#dbody").scrollTop = prev.offset;
+      return;
+    }
     const c = e.target.closest("#dclose");
     if (c) {
       closeDrawer();
@@ -1475,7 +2172,15 @@
       else if (modal) closeDrawer();
       else {
         setMenu(false);
-        qres.hidden = true;
+        hideHits();
+        if (!$("#filters").hidden) setFilters(false);
+        else if (shell.classList.contains("sheet")) shell.classList.remove("sheet");
+        else if ($("#arbol").classList.contains("wide")) setWide(false);
+        else if ($("#arbol.on") && selected) {
+          save();
+          showIndex();
+          shell.classList.remove("sheet");
+        }
       }
     }
     if (e.key === "Tab" && modal) {
@@ -1492,7 +2197,6 @@
       $("#find").click();
     }
     if (e.key === "Enter" && e.target === lbimg) lbimg.click();
-    if (e.key === "Enter" && e.target === $("#q") && !qres.hidden) qres.querySelector("button")?.click();
   });
 
   /* ---------- Mysteries ---------- */
@@ -1523,7 +2227,7 @@
     if (drawer.classList.contains("on")) closeDrawer(false);
     if (lb.classList.contains("on")) closeDoc();
     if (hash.startsWith("p-") && byId[hash.slice(2)]) {
-      showTab("arbol");
+      showInTree(hash.slice(2), false);
       openPerson(hash.slice(2));
     } else showTab($$(".tab").some((s) => s.id === hash) ? hash : "inicio");
   }
