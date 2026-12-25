@@ -596,8 +596,9 @@
   };
   const DIRECT = new Set(Object.keys(build(new Set(PEOPLE.map((p) => p.id)), false).where));
   const CORE = () => new Set(matchMedia("(max-width: 620px)").matches ? [] : ["mariano", "sol"]);
-  let extended = false,
-    EXP = CORE(),
+  // Vista inicial: familia ampliada (hermanos y sus familias), con Mariano y Sol desplegados.
+  let extended = true,
+    EXP = new Set(["mariano", "sol"]),
     LAY = null;
   const offOf = (b, i) => -b.w / 2 + NW / 2 + i * (NW + CG);
   function layoutTree() {
